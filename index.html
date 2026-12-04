@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rug Design Tracer</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #d8dee6;
+      --border-strong: #c2cbd6;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --radius: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--bg);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    .tool-group {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .tool-radio {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .tool-radio input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .tool-radio span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 4px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s, box-shadow 0.12s;
+    }
+
+    .tool-radio input:checked + span {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+    }
+
+    .tool-radio input:focus-visible + span {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+    }
+
+    .color-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 500;
+    }
+
+    .color-label input[type="color"] {
+      width: 30px;
+      height: 26px;
+      padding: 1px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .btn {
+      padding: 5px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-muted);
+      border-color: #94a3b8;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .btn-clear:hover:not(:disabled) {
+      color: var(--danger);
+      border-color: #fca5a5;
+      background: #fef2f2;
+    }
+
+    .status-hint {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Two-panel workspace */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      min-height: 0;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      min-height: 42px;
+      padding: 6px 12px;
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .panel-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .file-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .file-btn {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--surface);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .file-btn:hover {
+      background: var(--bg);
+    }
+
+    .file-btn input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .file-name {
+      font-size: 12px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 180px;
+    }
+
+    .grid-input-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .grid-input-group input[type="number"] {
+      width: 58px;
+      padding: 3px 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .grid-input-group input[type="number"]:disabled {
+      opacity: 0.6;
+      background: var(--bg);
+      cursor: not-allowed;
+    }
+
+    .grid-checkbox-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .grid-checkbox-group input {
+      accent-color: var(--accent);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      background: #e9edf2;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .drop-overlay {
+      position: absolute;
+      inset: 14px;
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--text-muted);
+      pointer-events: none;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .drop-overlay.hidden {
+      display: none;
+    }
+
+    .canvas-wrap.drag-over .drop-overlay {
+      display: flex;
+      border-color: var(--accent);
+      background: rgba(239, 246, 255, 0.85);
+      color: var(--accent);
+    }
+
+    .drop-overlay strong {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Toolbar -->
+    <header class="toolbar">
+      <div class="tool-group" role="radiogroup" aria-label="Cell Coloring Tools">
+        <label class="tool-radio">
+          <input type="radio" name="tool" value="paint" checked />
+          <span>Paint Cell</span>
+        </label>
+        <label class="tool-radio">
+          <input type="radio" name="tool" value="line" />
+          <span>Line</span>
+        </label>
+        <label class="tool-radio">
+          <input type="radio" name="tool" value="curve" />
+          <span>Curve</span>
+        </label>
+        <label class="tool-radio">
+          <input type="radio" name="tool" value="fill" />
+          <span>Flood Fill</span>
+        </label>
+        <label class="tool-radio">
+          <input type="radio" name="tool" value="erase" />
+          <span>Erase Cell</span>
+        </label>
+      </div>
+
+      <div class="divider"></div>
+
+      <label class="color-label">
+        <span>Color</span>
+        <input type="color" id="colorPicker" value="#d97706" />
+      </label>
+
+      <div class="divider"></div>
+
+      <button type="button" class="btn" id="undoBtn" disabled>Undo</button>
+      <button type="button" class="btn btn-clear" id="clearBtn" disabled>Clear all</button>
+
+      <div class="status-hint" id="statusHint">
+        Click/drag cells to color · Ctrl+Z: undo · Wheel/pinch: zoom · Space+drag: pan
+      </div>
+    </header>
+
+    <!-- Dual Panels -->
+    <main class="workspace">
+      <!-- Left Panel: Reference Image -->
+      <section class="panel" id="imagePanel">
+        <div class="panel-header">
+          <span class="panel-title">Reference Image</span>
+          <div class="panel-controls">
+            <div class="file-input-wrap">
+              <label class="file-btn">
+                Upload image
+                <input type="file" id="imageInput" accept="image/*" />
+              </label>
+              <span class="file-name" id="fileNameLabel">No image loaded</span>
+            </div>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="imageWrap">
+          <canvas id="imageCanvas"></canvas>
+          <div class="drop-overlay" id="dropOverlay">
+            <strong>Drop a reference image here</strong>
+            <span>or click "Upload image" above</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Design Grid -->
+      <section class="panel" id="gridPanel">
+        <div class="panel-header">
+          <span class="panel-title">Design Grid</span>
+          <div class="panel-controls">
+            <label class="grid-checkbox-group" title="Resize Rows and Cols automatically to match the uploaded image based on Cell size">
+              <input type="checkbox" id="autoResizeCheckbox" />
+              <span>Auto resize</span>
+            </label>
+            <label class="grid-input-group">
+              <span>Rows:</span>
+              <input type="number" id="rowsInput" value="80" min="1" />
+            </label>
+            <label class="grid-input-group">
+              <span>Cols:</span>
+              <input type="number" id="colsInput" value="60" min="1" />
+            </label>
+            <label class="grid-input-group">
+              <span>Cell size:</span>
+              <input type="number" id="cellSizeInput" value="10" step="any" />
+              <span>mm</span>
+            </label>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="gridWrap">
+          <canvas id="gridCanvas"></canvas>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // Shared Viewport Transform State (single source of truth for both canvases)
+      // =========================================================================
+      const viewTransform = {
+        scale: 1,
+        offsetX: 0,
+        offsetY: 0,
+      };
+
+      // Grid configuration
+      const gridConfig = {
+        rows: 80,
+        cols: 60,
+        cellSize: 10,
+      };
+
+      // Tool & cell data state
+      let activeTool = 'paint'; // 'paint' | 'line' | 'curve' | 'fill' | 'erase'
+      let currentColor = '#d97706';
+      let autoResize = false;
+
+      // Sparse map of colored cells in grid-space: key "col,row" -> hex color string
+      let cellColors = new Map();
+      // Multi-step undo stack: Array<Map<key, prevColorOrNull>>
+      const MAX_UNDO_STEPS = 200;
+      const undoStack = [];
+
+      // Reference image state (placed in shared grid-space coordinates)
+      let refImage = null;
+      let imgWorldRect = { x: 0, y: 0, w: 0, h: 0 };
+
+      // Interactive interaction state
+      let isSpaceDown = false;
+      let panState = null; // { pointerId, canvas, lastX, lastY }
+      let paintDrag = null; // { pointerId, mode: 'paint'|'erase', lastCol, lastRow, changes: Map }
+      let lineStart = null; // { col, row, pointerId, dragged }
+      let curveState = null; // { stage: 'end'|'ctrl', p0, p1, ctrl, pointerId, dragMoved }
+      let hoverState = null; // { source: 'image' | 'grid', gx, gy }
+
+      // Multi-touch pinch/pan tracking
+      const touchPointers = new Map();
+      let prevPinch = null;
+
+      // DOM refs
+      const imageCanvas = document.getElementById('imageCanvas');
+      const gridCanvas = document.getElementById('gridCanvas');
+      const imageCtx = imageCanvas.getContext('2d');
+      const gridCtx = gridCanvas.getContext('2d');
+      const imageWrap = document.getElementById('imageWrap');
+      const gridWrap = document.getElementById('gridWrap');
+      const dropOverlay = document.getElementById('dropOverlay');
+      const imageInput = document.getElementById('imageInput');
+      const fileNameLabel = document.getElementById('fileNameLabel');
+      const autoResizeCheckbox = document.getElementById('autoResizeCheckbox');
+      const rowsInput = document.getElementById('rowsInput');
+      const colsInput = document.getElementById('colsInput');
+      const cellSizeInput = document.getElementById('cellSizeInput');
+      const colorPicker = document.getElementById('colorPicker');
+      const undoBtn = document.getElementById('undoBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const statusHint = document.getElementById('statusHint');
+
+      const DEFAULT_HINT = 'Click/drag cells to color · Ctrl+Z: undo · Wheel/pinch: zoom · Space+drag: pan';
+      let hintTimer = null;
+
+      let hasInitializedView = false;
+      let rafPending = false;
+
+      // =========================================================================
+      // Helpers: Coordinate Conversion & Cell Addressing
+      // =========================================================================
+      function getGridWidth() {
+        return gridConfig.cols * gridConfig.cellSize;
+      }
+
+      function getGridHeight() {
+        return gridConfig.rows * gridConfig.cellSize;
+      }
+
+      function getCanvasPoint(canvas, clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          sx: clientX - rect.left,
+          sy: clientY - rect.top,
+        };
+      }
+
+      function screenToGrid(sx, sy) {
+        return {
+          x: (sx - viewTransform.offsetX) / viewTransform.scale,
+          y: (sy - viewTransform.offsetY) / viewTransform.scale,
+        };
+      }
+
+      function gridToScreen(gx, gy) {
+        return {
+          x: gx * viewTransform.scale + viewTransform.offsetX,
+          y: gy * viewTransform.scale + viewTransform.offsetY,
+        };
+      }
+
+      function gridToCell(gx, gy) {
+        const col = Math.floor(gx / gridConfig.cellSize);
+        const row = Math.floor(gy / gridConfig.cellSize);
+        if (col < 0 || col >= gridConfig.cols || row < 0 || row >= gridConfig.rows) {
+          return null;
+        }
+        return { col, row };
+      }
+
+      function cellKey(col, row) {
+        return `${col},${row}`;
+      }
+
+      function parseCellKey(key) {
+        const idx = key.indexOf(',');
+        return {
+          col: Number(key.slice(0, idx)),
+          row: Number(key.slice(idx + 1)),
+        };
+      }
+
+      function pushUndo(changes) {
+        if (!changes || changes.size === 0) return;
+        undoStack.push(changes);
+        if (undoStack.length > MAX_UNDO_STEPS) {
+          undoStack.shift();
+        }
+      }
+
+      function performUndo() {
+        if (curveState) {
+          if (curveState.stage === 'ctrl') {
+            curveState = {
+              stage: 'end',
+              p0: curveState.p0,
+              p1: null,
+              ctrl: null,
+              pointerId: null,
+              dragMoved: false,
+            };
+            showHint('Click end cell for curve (Esc to cancel)');
+          } else {
+            curveState = null;
+            showHint(DEFAULT_HINT, 0);
+          }
+          scheduleRender();
+          return;
+        }
+
+        if (lineStart) {
+          lineStart = null;
+          showHint(DEFAULT_HINT, 0);
+          scheduleRender();
+          return;
+        }
+
+        if (undoStack.length === 0) return;
+        const changes = undoStack.pop();
+        for (const [key, prevColor] of changes.entries()) {
+          if (prevColor === null) {
+            cellColors.delete(key);
+          } else {
+            cellColors.set(key, prevColor);
+          }
+        }
+        scheduleRender();
+      }
+
+      function updateActionButtons() {
+        undoBtn.disabled = undoStack.length === 0 && !lineStart && !curveState;
+        clearBtn.disabled = cellColors.size === 0;
+      }
+
+      // =========================================================================
+      // Canvas Sizing & Shared Rendering
+      // =========================================================================
+      function fitViewToGrid() {
+        const rect = gridWrap.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const gridW = getGridWidth();
+        const gridH = getGridHeight();
+        const pad = 28;
+        const availW = Math.max(40, rect.width - pad * 2);
+        const availH = Math.max(40, rect.height - pad * 2);
+
+        const scale = Math.min(availW / gridW, availH / gridH);
+        viewTransform.scale = scale;
+        viewTransform.offsetX = (rect.width - gridW * scale) / 2;
+        viewTransform.offsetY = (rect.height - gridH * scale) / 2;
+      }
+
+      function syncCanvasSize(canvas, wrap) {
+        const rect = wrap.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const targetW = Math.max(1, Math.round(rect.width * dpr));
+        const targetH = Math.max(1, Math.round(rect.height * dpr));
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        return { width: rect.width, height: rect.height, dpr };
+      }
+
+      function scheduleRender() {
+        updateActionButtons();
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          renderAll();
+        });
+      }
+
+      function renderAll() {
+        renderImagePanel();
+        renderGridPanel();
+      }
+
+      function drawSyncedCrosshair(ctx, viewportW, viewportH, gx, gy) {
+        const pt = gridToScreen(gx, gy);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(37, 99, 235, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pt.x, 0);
+        ctx.lineTo(pt.x, viewportH);
+        ctx.moveTo(0, pt.y);
+        ctx.lineTo(viewportW, pt.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.85)';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function renderImagePanel() {
+        const { width, height, dpr } = syncCanvasSize(imageCanvas, imageWrap);
+        const ctx = imageCtx;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+
+        if (refImage) {
+          ctx.save();
+          ctx.translate(viewTransform.offsetX, viewTransform.offsetY);
+          ctx.scale(viewTransform.scale, viewTransform.scale);
+
+          ctx.imageSmoothingEnabled = viewTransform.scale < 4;
+          ctx.drawImage(
+            refImage,
+            imgWorldRect.x,
+            imgWorldRect.y,
+            imgWorldRect.w,
+            imgWorldRect.h
+          );
+
+          // Faint grid boundary frame to show alignment bounds
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+          ctx.lineWidth = 1 / viewTransform.scale;
+          ctx.setLineDash([5 / viewTransform.scale, 5 / viewTransform.scale]);
+          ctx.strokeRect(0, 0, getGridWidth(), getGridHeight());
+          ctx.restore();
+        }
+
+        if (hoverState && hoverState.source === 'grid') {
+          drawSyncedCrosshair(ctx, width, height, hoverState.gx, hoverState.gy);
+        }
+      }
+
+      function renderGridPanel() {
+        const { width, height, dpr } = syncCanvasSize(gridCanvas, gridWrap);
+        const ctx = gridCtx;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+
+        const gridW = getGridWidth();
+        const gridH = getGridHeight();
+        const cs = gridConfig.cellSize;
+        const invScale = 1 / viewTransform.scale;
+
+        ctx.save();
+        ctx.translate(viewTransform.offsetX, viewTransform.offsetY);
+        ctx.scale(viewTransform.scale, viewTransform.scale);
+
+        // Grid paper base
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, gridW, gridH);
+
+        // Colored cells (drawn in grid-space coordinates)
+        for (const [key, color] of cellColors.entries()) {
+          const { col, row } = parseCellKey(key);
+          if (col < 0 || col >= gridConfig.cols || row < 0 || row >= gridConfig.rows) {
+            continue;
+          }
+          ctx.fillStyle = color;
+          ctx.fillRect(col * cs, row * cs, cs, cs);
+        }
+
+        // Visible grid-space bounds for culling large/dense grids
+        const minGx = Math.max(0, -viewTransform.offsetX * invScale);
+        const maxGx = Math.min(gridW, (width - viewTransform.offsetX) * invScale);
+        const minGy = Math.max(0, -viewTransform.offsetY * invScale);
+        const maxGy = Math.min(gridH, (height - viewTransform.offsetY) * invScale);
+        const startCol = Math.max(1, Math.floor(minGx / cs));
+        const endCol = Math.min(gridConfig.cols - 1, Math.ceil(maxGx / cs));
+        const startRow = Math.max(1, Math.floor(minGy / cs));
+        const endRow = Math.min(gridConfig.rows - 1, Math.ceil(maxGy / cs));
+
+        const cellScreenPx = cs * viewTransform.scale;
+
+        // Minor grid lines (fade/skip when zoomed out below ~2px per cell so dense grids stay legible)
+        if (cellScreenPx >= 2) {
+          const minorAlpha = Math.min(0.13, ((cellScreenPx - 2) / 4) * 0.13);
+          ctx.beginPath();
+          for (let c = startCol; c <= endCol; c++) {
+            if (c % 10 === 0) continue;
+            const x = c * cs;
+            ctx.moveTo(x, minGy);
+            ctx.lineTo(x, maxGy);
+          }
+          for (let r = startRow; r <= endRow; r++) {
+            if (r % 10 === 0) continue;
+            const y = r * cs;
+            ctx.moveTo(minGx, y);
+            ctx.lineTo(maxGx, y);
+          }
+          ctx.strokeStyle = `rgba(15, 23, 42, ${minorAlpha.toFixed(3)})`;
+          ctx.lineWidth = 1 * invScale;
+          ctx.stroke();
+        }
+
+        // Major grid lines (every 10th line)
+        if (cellScreenPx * 10 >= 2.5) {
+          const firstMajorCol = Math.max(10, Math.ceil(startCol / 10) * 10);
+          const firstMajorRow = Math.max(10, Math.ceil(startRow / 10) * 10);
+          ctx.beginPath();
+          for (let c = firstMajorCol; c <= endCol; c += 10) {
+            const x = c * cs;
+            ctx.moveTo(x, minGy);
+            ctx.lineTo(x, maxGy);
+          }
+          for (let r = firstMajorRow; r <= endRow; r += 10) {
+            const y = r * cs;
+            ctx.moveTo(minGx, y);
+            ctx.lineTo(maxGx, y);
+          }
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
+          ctx.lineWidth = 1.35 * invScale;
+          ctx.stroke();
+        }
+
+        // Outer grid border
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.5 * invScale;
+        ctx.strokeRect(0, 0, gridW, gridH);
+
+        // Line & Curve live previews
+        if (activeTool === 'line' && lineStart) {
+          const hoveredCell = hoverState ? gridToCell(hoverState.gx, hoverState.gy) : null;
+          if (hoveredCell) {
+            const previewCells = collectLineCells(
+              lineStart.col,
+              lineStart.row,
+              hoveredCell.col,
+              hoveredCell.row
+            );
+            drawPreviewCells(ctx, previewCells, cs);
+
+            ctx.save();
+            ctx.setLineDash([4 * invScale, 4 * invScale]);
+            ctx.strokeStyle = 'rgba(37, 99, 235, 0.8)';
+            ctx.lineWidth = 1.5 * invScale;
+            ctx.beginPath();
+            ctx.moveTo((lineStart.col + 0.5) * cs, (lineStart.row + 0.5) * cs);
+            ctx.lineTo((hoveredCell.col + 0.5) * cs, (hoveredCell.row + 0.5) * cs);
+            ctx.stroke();
+            ctx.restore();
+          }
+          drawAnchorCellMarker(ctx, lineStart, cs, invScale, '#2563eb');
+        } else if (activeTool === 'curve' && curveState) {
+          if (curveState.stage === 'end') {
+            const hoveredCell = hoverState ? gridToCell(hoverState.gx, hoverState.gy) : null;
+            if (hoveredCell) {
+              const previewCells = collectLineCells(
+                curveState.p0.col,
+                curveState.p0.row,
+                hoveredCell.col,
+                hoveredCell.row
+              );
+              drawPreviewCells(ctx, previewCells, cs);
+
+              ctx.save();
+              ctx.setLineDash([4 * invScale, 4 * invScale]);
+              ctx.strokeStyle = 'rgba(37, 99, 235, 0.8)';
+              ctx.lineWidth = 1.5 * invScale;
+              ctx.beginPath();
+              ctx.moveTo((curveState.p0.col + 0.5) * cs, (curveState.p0.row + 0.5) * cs);
+              ctx.lineTo((hoveredCell.col + 0.5) * cs, (hoveredCell.row + 0.5) * cs);
+              ctx.stroke();
+              ctx.restore();
+            }
+            drawAnchorCellMarker(ctx, curveState.p0, cs, invScale, '#2563eb');
+          } else if (curveState.stage === 'ctrl' && curveState.p1 && curveState.ctrl) {
+            const previewCells = collectQuadCurveCells(
+              curveState.p0,
+              curveState.ctrl,
+              curveState.p1
+            );
+            drawPreviewCells(ctx, previewCells, cs);
+
+            const p0x = (curveState.p0.col + 0.5) * cs;
+            const p0y = (curveState.p0.row + 0.5) * cs;
+            const p1x = (curveState.p1.col + 0.5) * cs;
+            const p1y = (curveState.p1.row + 0.5) * cs;
+            const cx = curveState.ctrl.x * cs;
+            const cy = curveState.ctrl.y * cs;
+
+            // Smooth curve guide & control handle
+            ctx.save();
+            ctx.strokeStyle = 'rgba(37, 99, 235, 0.85)';
+            ctx.lineWidth = 1.5 * invScale;
+            ctx.beginPath();
+            ctx.moveTo(p0x, p0y);
+            ctx.quadraticCurveTo(cx, cy, p1x, p1y);
+            ctx.stroke();
+
+            ctx.setLineDash([4 * invScale, 4 * invScale]);
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = 1.25 * invScale;
+            ctx.beginPath();
+            ctx.moveTo(p0x, p0y);
+            ctx.lineTo(cx, cy);
+            ctx.lineTo(p1x, p1y);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, 5 * invScale, 0, Math.PI * 2);
+            ctx.fillStyle = '#f97316';
+            ctx.fill();
+            ctx.lineWidth = 1.5 * invScale;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            drawAnchorCellMarker(ctx, curveState.p0, cs, invScale, '#2563eb');
+            drawAnchorCellMarker(ctx, curveState.p1, cs, invScale, '#10b981');
+          }
+        }
+
+        // Hovered cell highlight (works whether hovering grid or synced from reference image)
+        if (hoverState && !panState && !(activeTool === 'curve' && curveState && curveState.stage === 'ctrl')) {
+          const hoveredCell = gridToCell(hoverState.gx, hoverState.gy);
+          if (hoveredCell) {
+            const x = hoveredCell.col * cs;
+            const y = hoveredCell.row * cs;
+            if (activeTool === 'erase') {
+              ctx.fillStyle = 'rgba(220, 38, 38, 0.14)';
+              ctx.fillRect(x, y, cs, cs);
+              ctx.strokeStyle = '#dc2626';
+            } else {
+              ctx.strokeStyle = '#2563eb';
+            }
+            ctx.lineWidth = 2 * invScale;
+            ctx.strokeRect(x, y, cs, cs);
+          }
+        }
+
+        ctx.restore();
+
+        if (hoverState && hoverState.source === 'image') {
+          drawSyncedCrosshair(ctx, width, height, hoverState.gx, hoverState.gy);
+        }
+      }
+
+      // =========================================================================
+      // Cell Painting, Lines, Curves, Erasing & Flood Fill
+      // =========================================================================
+      function drawPreviewCells(ctx, cells, cs) {
+        if (!cells || cells.length === 0) return;
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = currentColor;
+        for (const cell of cells) {
+          ctx.fillRect(cell.col * cs, cell.row * cs, cs, cs);
+        }
+        ctx.restore();
+      }
+
+      function drawAnchorCellMarker(ctx, cell, cs, invScale, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2 * invScale;
+        ctx.strokeRect(cell.col * cs, cell.row * cs, cs, cs);
+        ctx.beginPath();
+        ctx.arc((cell.col + 0.5) * cs, (cell.row + 0.5) * cs, 3.5 * invScale, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function collectLineCells(c0, r0, c1, r1) {
+        const cells = [];
+        let x = c0;
+        let y = r0;
+        const dx = Math.abs(c1 - c0);
+        const dy = Math.abs(r1 - r0);
+        const sx = c0 < c1 ? 1 : -1;
+        const sy = r0 < r1 ? 1 : -1;
+        let err = dx - dy;
+
+        while (true) {
+          if (x >= 0 && x < gridConfig.cols && y >= 0 && y < gridConfig.rows) {
+            cells.push({ col: x, row: y });
+          }
+          if (x === c1 && y === r1) break;
+          const e2 = 2 * err;
+          if (e2 > -dy) {
+            err -= dy;
+            x += sx;
+          }
+          if (e2 < dx) {
+            err += dx;
+            y += sy;
+          }
+        }
+        return cells;
+      }
+
+      function collectQuadCurveCells(p0, ctrlCell, p1) {
+        const startX = p0.col + 0.5;
+        const startY = p0.row + 0.5;
+        const endX = p1.col + 0.5;
+        const endY = p1.row + 0.5;
+        const approxLen =
+          Math.hypot(ctrlCell.x - startX, ctrlCell.y - startY) +
+          Math.hypot(endX - ctrlCell.x, endY - ctrlCell.y);
+        const steps = Math.max(16, Math.ceil(approxLen * 3));
+
+        const seen = new Set();
+        const cells = [];
+        let prevCol = p0.col;
+        let prevRow = p0.row;
+
+        const addSegment = (c0, r0, c1, r1) => {
+          for (const pt of collectLineCells(c0, r0, c1, r1)) {
+            const key = cellKey(pt.col, pt.row);
+            if (!seen.has(key)) {
+              seen.add(key);
+              cells.push(pt);
+            }
+          }
+        };
+
+        addSegment(p0.col, p0.row, p0.col, p0.row);
+
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          const mt = 1 - t;
+          const bx = mt * mt * startX + 2 * mt * t * ctrlCell.x + t * t * endX;
+          const by = mt * mt * startY + 2 * mt * t * ctrlCell.y + t * t * endY;
+          const c = Math.floor(bx);
+          const r = Math.floor(by);
+          addSegment(prevCol, prevRow, c, r);
+          prevCol = c;
+          prevRow = r;
+        }
+
+        addSegment(prevCol, prevRow, p1.col, p1.row);
+        return cells;
+      }
+
+      function commitCellList(cells) {
+        const changes = new Map();
+        for (const cell of cells) {
+          applyToolToCell(cell.col, cell.row, 'paint', changes);
+        }
+        pushUndo(changes);
+      }
+
+      function applyToolToCell(col, row, mode, strokeChanges) {
+        if (col < 0 || col >= gridConfig.cols || row < 0 || row >= gridConfig.rows) {
+          return;
+        }
+        const key = cellKey(col, row);
+        const prevColor = cellColors.has(key) ? cellColors.get(key) : null;
+        const nextColor = mode === 'paint' ? currentColor : null;
+
+        if (prevColor === nextColor) return;
+
+        if (!strokeChanges.has(key)) {
+          strokeChanges.set(key, prevColor);
+        }
+
+        if (nextColor === null) {
+          cellColors.delete(key);
+        } else {
+          cellColors.set(key, nextColor);
+        }
+      }
+
+      // Bresenham grid line traversal so fast mouse drags paint continuous cells without gaps
+      function applyStrokeLine(c0, r0, c1, r1, mode, strokeChanges) {
+        for (const cell of collectLineCells(c0, r0, c1, r1)) {
+          applyToolToCell(cell.col, cell.row, mode, strokeChanges);
+        }
+      }
+
+      function showHint(message, durationMs = 2600) {
+        if (hintTimer) {
+          clearTimeout(hintTimer);
+          hintTimer = null;
+        }
+        statusHint.textContent = message;
+        if (durationMs > 0) {
+          hintTimer = setTimeout(() => {
+            statusHint.textContent = DEFAULT_HINT;
+            hintTimer = null;
+          }, durationMs);
+        }
+      }
+
+      function floodFillFromCell(startCol, startRow) {
+        const startKey = cellKey(startCol, startRow);
+        const targetColor = cellColors.has(startKey) ? cellColors.get(startKey) : null;
+        if (targetColor === currentColor) return;
+
+        const MAX_FLOOD_CELLS = 250000;
+        const toFill = [];
+        const visited = new Set([startKey]);
+        const queue = [startCol, startRow];
+        let head = 0;
+
+        while (head < queue.length) {
+          const c = queue[head++];
+          const r = queue[head++];
+          const key = cellKey(c, r);
+          const colorHere = cellColors.has(key) ? cellColors.get(key) : null;
+          if (colorHere !== targetColor) continue;
+
+          toFill.push([key, colorHere]);
+          if (toFill.length > MAX_FLOOD_CELLS) {
+            showHint('Flood fill region exceeds 250,000 cells — zoom in or enclose a smaller area');
+            return;
+          }
+
+          const neighbors = [
+            [c + 1, r],
+            [c - 1, r],
+            [c, r + 1],
+            [c, r - 1],
+          ];
+          for (const [nc, nr] of neighbors) {
+            if (nc < 0 || nc >= gridConfig.cols || nr < 0 || nr >= gridConfig.rows) {
+              continue;
+            }
+            const nKey = cellKey(nc, nr);
+            if (!visited.has(nKey)) {
+              visited.add(nKey);
+              queue.push(nc, nr);
+            }
+          }
+        }
+
+        if (toFill.length > 0) {
+          const changes = new Map();
+          for (const [key, prevColor] of toFill) {
+            changes.set(key, prevColor);
+            cellColors.set(key, currentColor);
+          }
+          pushUndo(changes);
+          scheduleRender();
+        }
+      }
+
+      // =========================================================================
+      // Shared Pan & Zoom Input Handlers (affect single viewTransform)
+      // =========================================================================
+      function zoomAt(sx, sy, factor) {
+        const oldScale = viewTransform.scale;
+        const maxScale = Math.max(1000, 120 / gridConfig.cellSize);
+        const minScale = Math.min(0.01, 40 / Math.max(getGridWidth(), getGridHeight(), 1));
+        const newScale = Math.min(maxScale, Math.max(minScale, oldScale * factor));
+        const ratio = newScale / oldScale;
+        viewTransform.offsetX = sx - (sx - viewTransform.offsetX) * ratio;
+        viewTransform.offsetY = sy - (sy - viewTransform.offsetY) * ratio;
+        viewTransform.scale = newScale;
+        scheduleRender();
+      }
+
+      function attachViewportNavigation(canvas, sourceName) {
+        canvas.addEventListener(
+          'wheel',
+          (e) => {
+            e.preventDefault();
+            const { sx, sy } = getCanvasPoint(canvas, e.clientX, e.clientY);
+            const intensity = e.ctrlKey ? 0.012 : 0.0015;
+            const factor = Math.exp(-e.deltaY * intensity);
+            zoomAt(sx, sy, factor);
+          },
+          { passive: false }
+        );
+
+        canvas.addEventListener('auxclick', (e) => {
+          if (e.button === 1) e.preventDefault();
+        });
+
+        canvas.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'touch') {
+            touchPointers.set(e.pointerId, getCanvasPoint(canvas, e.clientX, e.clientY));
+            if (touchPointers.size === 2) {
+              if (paintDrag && paintDrag.changes.size > 0) {
+                pushUndo(paintDrag.changes);
+              }
+              paintDrag = null;
+              if (lineStart && lineStart.pointerId === e.pointerId) {
+                lineStart.pointerId = null;
+              }
+              if (curveState && curveState.pointerId === e.pointerId) {
+                curveState.pointerId = null;
+              }
+              const pts = Array.from(touchPointers.values());
+              prevPinch = {
+                dist: Math.hypot(pts[1].sx - pts[0].sx, pts[1].sy - pts[0].sy),
+                midX: (pts[0].sx + pts[1].sx) / 2,
+                midY: (pts[0].sy + pts[1].sy) / 2,
+              };
+              return;
+            }
+          }
+
+          const shouldPan = e.button === 1 || (e.button === 0 && isSpaceDown);
+          if (shouldPan) {
+            e.preventDefault();
+            panState = {
+              pointerId: e.pointerId,
+              canvas,
+              lastX: e.clientX,
+              lastY: e.clientY,
+            };
+            canvas.setPointerCapture(e.pointerId);
+            updateCursors();
+            return;
+          }
+
+          if (sourceName === 'grid' && e.button === 0) {
+            handleGridPointerDown(e);
+          }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch' && touchPointers.has(e.pointerId)) {
+            touchPointers.set(e.pointerId, getCanvasPoint(canvas, e.clientX, e.clientY));
+            if (touchPointers.size === 2 && prevPinch) {
+              const pts = Array.from(touchPointers.values());
+              const dist = Math.hypot(pts[1].sx - pts[0].sx, pts[1].sy - pts[0].sy);
+              const midX = (pts[0].sx + pts[1].sx) / 2;
+              const midY = (pts[0].sy + pts[1].sy) / 2;
+
+              viewTransform.offsetX += midX - prevPinch.midX;
+              viewTransform.offsetY += midY - prevPinch.midY;
+              if (prevPinch.dist > 0) {
+                zoomAt(midX, midY, dist / prevPinch.dist);
+              }
+              prevPinch = { dist, midX, midY };
+              return;
+            }
+          }
+
+          const { sx, sy } = getCanvasPoint(canvas, e.clientX, e.clientY);
+          const gridPt = screenToGrid(sx, sy);
+          hoverState = { source: sourceName, gx: gridPt.x, gy: gridPt.y };
+
+          if (panState && panState.pointerId === e.pointerId) {
+            const dx = e.clientX - panState.lastX;
+            const dy = e.clientY - panState.lastY;
+            panState.lastX = e.clientX;
+            panState.lastY = e.clientY;
+            viewTransform.offsetX += dx;
+            viewTransform.offsetY += dy;
+            scheduleRender();
+            return;
+          }
+
+          if (sourceName === 'grid' && paintDrag && paintDrag.pointerId === e.pointerId) {
+            const cell = gridToCell(gridPt.x, gridPt.y);
+            if (cell) {
+              if (paintDrag.lastCol !== null) {
+                applyStrokeLine(
+                  paintDrag.lastCol,
+                  paintDrag.lastRow,
+                  cell.col,
+                  cell.row,
+                  paintDrag.mode,
+                  paintDrag.changes
+                );
+              } else {
+                applyToolToCell(cell.col, cell.row, paintDrag.mode, paintDrag.changes);
+              }
+              paintDrag.lastCol = cell.col;
+              paintDrag.lastRow = cell.row;
+            } else {
+              paintDrag.lastCol = null;
+              paintDrag.lastRow = null;
+            }
+            scheduleRender();
+            return;
+          }
+
+          if (sourceName === 'grid' && activeTool === 'line' && lineStart && lineStart.pointerId === e.pointerId) {
+            const cell = gridToCell(gridPt.x, gridPt.y);
+            if (cell && (cell.col !== lineStart.col || cell.row !== lineStart.row)) {
+              lineStart.dragged = true;
+            }
+          }
+
+          if (sourceName === 'grid' && activeTool === 'curve' && curveState && curveState.stage === 'ctrl') {
+            const cs = gridConfig.cellSize;
+            curveState.ctrl = { x: gridPt.x / cs, y: gridPt.y / cs };
+            if (curveState.pointerId === e.pointerId) {
+              const p1x = (curveState.p1.col + 0.5) * cs;
+              const p1y = (curveState.p1.row + 0.5) * cs;
+              if (Math.hypot(gridPt.x - p1x, gridPt.y - p1y) * viewTransform.scale > 4) {
+                curveState.dragMoved = true;
+              }
+            }
+          }
+
+          scheduleRender();
+        });
+
+        const endPointer = (e) => {
+          if (e.pointerType === 'touch') {
+            touchPointers.delete(e.pointerId);
+            if (touchPointers.size < 2) prevPinch = null;
+          }
+
+          if (panState && panState.pointerId === e.pointerId) {
+            panState = null;
+            updateCursors();
+            scheduleRender();
+          }
+
+          if (sourceName === 'grid' && paintDrag && paintDrag.pointerId === e.pointerId) {
+            if (paintDrag.changes.size > 0) {
+              pushUndo(paintDrag.changes);
+            }
+            paintDrag = null;
+            scheduleRender();
+          }
+
+          if (sourceName === 'grid' && activeTool === 'line' && lineStart && lineStart.pointerId === e.pointerId) {
+            if (lineStart.dragged) {
+              const { sx, sy } = getCanvasPoint(gridCanvas, e.clientX, e.clientY);
+              const gridPt = screenToGrid(sx, sy);
+              const cell = gridToCell(gridPt.x, gridPt.y);
+              if (cell) {
+                commitCellList(collectLineCells(lineStart.col, lineStart.row, cell.col, cell.row));
+              }
+              lineStart = null;
+              showHint(DEFAULT_HINT, 0);
+            } else {
+              lineStart.pointerId = null;
+            }
+            scheduleRender();
+          }
+
+          if (
+            sourceName === 'grid' &&
+            activeTool === 'curve' &&
+            curveState &&
+            curveState.stage === 'ctrl' &&
+            curveState.pointerId === e.pointerId
+          ) {
+            if (curveState.dragMoved) {
+              commitCellList(collectQuadCurveCells(curveState.p0, curveState.ctrl, curveState.p1));
+              curveState = null;
+              showHint(DEFAULT_HINT, 0);
+            } else {
+              curveState.pointerId = null;
+              showHint('Move to bend curve, then click to place (Ctrl+Z to step back)', 0);
+            }
+            scheduleRender();
+          }
+        };
+
+        canvas.addEventListener('pointerup', endPointer);
+        canvas.addEventListener('pointercancel', endPointer);
+        canvas.addEventListener('pointerleave', () => {
+          if (!panState && !paintDrag) {
+            hoverState = null;
+            scheduleRender();
+          }
+        });
+      }
+
+      function handleGridPointerDown(e) {
+        const { sx, sy } = getCanvasPoint(gridCanvas, e.clientX, e.clientY);
+        const { x: gx, y: gy } = screenToGrid(sx, sy);
+        const cell = gridToCell(gx, gy);
+
+        if (activeTool === 'line') {
+          if (!cell) return;
+          if (!lineStart) {
+            lineStart = {
+              col: cell.col,
+              row: cell.row,
+              pointerId: e.pointerId,
+              dragged: false,
+            };
+            gridCanvas.setPointerCapture(e.pointerId);
+            showHint('Click end cell to draw line (Esc or Ctrl+Z to cancel)', 0);
+          } else {
+            commitCellList(collectLineCells(lineStart.col, lineStart.row, cell.col, cell.row));
+            lineStart = null;
+            showHint(DEFAULT_HINT, 0);
+          }
+          scheduleRender();
+          return;
+        }
+
+        if (activeTool === 'curve') {
+          const cs = gridConfig.cellSize;
+          if (!curveState) {
+            if (!cell) return;
+            curveState = {
+              stage: 'end',
+              p0: cell,
+              p1: null,
+              ctrl: null,
+              pointerId: null,
+              dragMoved: false,
+            };
+            showHint('Click end cell for curve (Esc or Ctrl+Z to cancel)', 0);
+          } else if (curveState.stage === 'end') {
+            if (!cell) return;
+            curveState = {
+              stage: 'ctrl',
+              p0: curveState.p0,
+              p1: cell,
+              ctrl: {
+                x: (curveState.p0.col + cell.col) / 2 + 0.5,
+                y: (curveState.p0.row + cell.row) / 2 + 0.5,
+              },
+              pointerId: e.pointerId,
+              dragMoved: false,
+            };
+            gridCanvas.setPointerCapture(e.pointerId);
+          } else if (curveState.stage === 'ctrl') {
+            curveState.ctrl = { x: gx / cs, y: gy / cs };
+            commitCellList(collectQuadCurveCells(curveState.p0, curveState.ctrl, curveState.p1));
+            curveState = null;
+            showHint(DEFAULT_HINT, 0);
+          }
+          scheduleRender();
+          return;
+        }
+
+        if (activeTool === 'fill') {
+          if (cell) {
+            floodFillFromCell(cell.col, cell.row);
+          }
+          return;
+        }
+
+        // Paint Cell or Erase Cell (supports single click and continuous drag)
+        const changes = new Map();
+        if (cell) {
+          applyToolToCell(cell.col, cell.row, activeTool, changes);
+        }
+        paintDrag = {
+          pointerId: e.pointerId,
+          mode: activeTool,
+          lastCol: cell ? cell.col : null,
+          lastRow: cell ? cell.row : null,
+          changes,
+        };
+        gridCanvas.setPointerCapture(e.pointerId);
+        scheduleRender();
+      }
+
+      // =========================================================================
+      // Image Upload & Drag-and-Drop
+      // =========================================================================
+      function applyAutoResize() {
+        if (!autoResize || !refImage) return;
+        imgWorldRect = {
+          x: 0,
+          y: 0,
+          w: refImage.naturalWidth,
+          h: refImage.naturalHeight,
+        };
+        gridConfig.cols = Math.max(1, Math.round(refImage.naturalWidth / gridConfig.cellSize));
+        gridConfig.rows = Math.max(1, Math.round(refImage.naturalHeight / gridConfig.cellSize));
+        colsInput.value = String(gridConfig.cols);
+        rowsInput.value = String(gridConfig.rows);
+      }
+
+      function loadImageFile(file) {
+        if (!file || !file.type.startsWith('image/')) return;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          refImage = img;
+          fileNameLabel.textContent = file.name;
+          dropOverlay.classList.add('hidden');
+
+          if (autoResize) {
+            applyAutoResize();
+          } else {
+            // Map the image centered inside the current grid bounds in shared grid-space
+            const gridW = getGridWidth();
+            const gridH = getGridHeight();
+            const fit = Math.min(gridW / img.naturalWidth, gridH / img.naturalHeight);
+            const w = img.naturalWidth * fit;
+            const h = img.naturalHeight * fit;
+            imgWorldRect = {
+              x: (gridW - w) / 2,
+              y: (gridH - h) / 2,
+              w,
+              h,
+            };
+          }
+
+          fitViewToGrid();
+          scheduleRender();
+        };
+        img.src = url;
+      }
+
+      imageInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          loadImageFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('drop', (e) => e.preventDefault());
+
+      let dragDepth = 0;
+      imageWrap.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragDepth++;
+        imageWrap.classList.add('drag-over');
+      });
+      imageWrap.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+      imageWrap.addEventListener('dragleave', () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) {
+          imageWrap.classList.remove('drag-over');
+        }
+      });
+      imageWrap.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        imageWrap.classList.remove('drag-over');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadImageFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      // =========================================================================
+      // Toolbar & Grid Dimension Controls
+      // =========================================================================
+      function updateCursors() {
+        if (panState) {
+          imageCanvas.style.cursor = 'grabbing';
+          gridCanvas.style.cursor = 'grabbing';
+          return;
+        }
+        if (isSpaceDown) {
+          imageCanvas.style.cursor = 'grab';
+          gridCanvas.style.cursor = 'grab';
+          return;
+        }
+        imageCanvas.style.cursor = 'default';
+        gridCanvas.style.cursor = activeTool === 'fill' ? 'pointer' : 'crosshair';
+      }
+
+      document.querySelectorAll('input[name="tool"]').forEach((radio) => {
+        radio.addEventListener('change', (e) => {
+          if (e.target.checked) {
+            activeTool = e.target.value;
+            paintDrag = null;
+            lineStart = null;
+            curveState = null;
+            showHint(DEFAULT_HINT, 0);
+            updateCursors();
+            scheduleRender();
+          }
+        });
+      });
+
+      colorPicker.addEventListener('input', (e) => {
+        currentColor = e.target.value;
+      });
+
+      undoBtn.addEventListener('click', () => {
+        performUndo();
+      });
+
+      clearBtn.addEventListener('click', () => {
+        if (cellColors.size === 0) return;
+        pushUndo(new Map(cellColors));
+        cellColors.clear();
+        paintDrag = null;
+        lineStart = null;
+        curveState = null;
+        scheduleRender();
+      });
+
+      autoResizeCheckbox.addEventListener('change', (e) => {
+        autoResize = e.target.checked;
+        rowsInput.disabled = autoResize;
+        colsInput.disabled = autoResize;
+        if (autoResize && refImage) {
+          applyAutoResize();
+          fitViewToGrid();
+        }
+        scheduleRender();
+      });
+
+      function bindGridInput(input, key, allowFloat = false) {
+        const parseVal = (raw) => (allowFloat ? parseFloat(raw) : parseInt(raw, 10));
+        const isValid = (val) => Number.isFinite(val) && (allowFloat ? val > 0 : val >= 1);
+        input.addEventListener('input', () => {
+          const parsed = parseVal(input.value);
+          if (!isValid(parsed)) return;
+          gridConfig[key] = parsed;
+          if (key === 'cellSize' && autoResize && refImage) {
+            applyAutoResize();
+          }
+          scheduleRender();
+        });
+        input.addEventListener('blur', () => {
+          const parsed = parseVal(input.value);
+          const next = isValid(parsed) ? parsed : gridConfig[key];
+          gridConfig[key] = next;
+          input.value = String(next);
+          if (key === 'cellSize' && autoResize && refImage) {
+            applyAutoResize();
+          }
+          scheduleRender();
+        });
+      }
+
+      bindGridInput(rowsInput, 'rows');
+      bindGridInput(colsInput, 'cols');
+      bindGridInput(cellSizeInput, 'cellSize', true);
+
+      function isTextLikeInput(el) {
+        return el && el.tagName === 'INPUT' && (el.type === 'number' || el.type === 'text');
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+          if (!isTextLikeInput(document.activeElement)) {
+            e.preventDefault();
+            performUndo();
+          }
+          return;
+        }
+
+        if (e.key === 'Escape' && (lineStart || curveState)) {
+          lineStart = null;
+          curveState = null;
+          showHint(DEFAULT_HINT, 0);
+          scheduleRender();
+          return;
+        }
+
+        if (e.code === 'Space' && !isTextLikeInput(document.activeElement)) {
+          e.preventDefault();
+          if (!isSpaceDown) {
+            isSpaceDown = true;
+            updateCursors();
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' && !isTextLikeInput(document.activeElement)) {
+          e.preventDefault();
+          isSpaceDown = false;
+          updateCursors();
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        isSpaceDown = false;
+        panState = null;
+        paintDrag = null;
+        if (lineStart) lineStart.pointerId = null;
+        if (curveState) curveState.pointerId = null;
+        updateCursors();
+      });
+
+      // =========================================================================
+      // Initialization
+      // =========================================================================
+      attachViewportNavigation(imageCanvas, 'image');
+      attachViewportNavigation(gridCanvas, 'grid');
+      updateCursors();
+      updateActionButtons();
+
+      const resizeObserver = new ResizeObserver(() => {
+        if (!hasInitializedView) {
+          hasInitializedView = true;
+          fitViewToGrid();
+        }
+        scheduleRender();
+      });
+      resizeObserver.observe(imageWrap);
+      resizeObserver.observe(gridWrap);
+    })();
+  </script>
+</body>
+</html>
