@@ -121,6 +121,64 @@
       cursor: pointer;
     }
 
+    .palette-bar[hidden],
+    .palette-divider[hidden],
+    .grid-input-group[hidden] {
+      display: none;
+    }
+
+    .palette-bar {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .palette-label {
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .palette-swatches {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .palette-swatch {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 4px;
+      border: 1px solid rgba(15, 23, 42, 0.22);
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+
+    .palette-swatch:hover {
+      transform: scale(1.1);
+    }
+
+    .palette-swatch.active {
+      box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+    }
+
+    .palette-swatch:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .palette-count select {
+      padding: 3px 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+    }
+
     .btn {
       padding: 5px 12px;
       border: 1px solid var(--border-strong);
@@ -161,14 +219,19 @@
       flex: 1;
       display: grid;
       grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto minmax(0, 1fr);
       gap: 1px;
       background: var(--border);
       min-height: 0;
     }
 
+    /* Each panel spans both shared rows (header row + canvas row), so the headers
+       and canvases of the left and right panels always line up. */
     .panel {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-row: 1 / span 2;
+      grid-template-rows: subgrid;
+      row-gap: 0;
       background: var(--bg);
       min-width: 0;
       min-height: 0;
@@ -335,6 +398,316 @@
       font-weight: 600;
       color: var(--text);
     }
+
+    .panel-btn {
+      padding: 4px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+
+    .panel-btn:hover:not(:disabled) {
+      background: var(--bg);
+      border-color: #94a3b8;
+    }
+
+    .panel-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .panel-btn.active {
+      background: #eff6ff;
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .panel-btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .panel-btn-primary:hover:not(:disabled) {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+    }
+
+    .motif-input {
+      width: 260px;
+      max-width: 100%;
+      padding: 4px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    .shade-bar {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: rgba(15, 23, 42, 0.72);
+      border-radius: 6px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .shade-bar[hidden] {
+      display: none;
+    }
+
+    .shade-bar-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .shade-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .shade-chip {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: 2px solid #ffffff;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .shade-chip.accent {
+      border-style: dashed;
+    }
+
+    .shade-chip.off {
+      opacity: 0.35;
+      border-color: transparent;
+    }
+
+    .shade-chip.off::after {
+      content: '';
+      position: absolute;
+      left: -2px;
+      right: -2px;
+      top: 50%;
+      border-top: 2px solid #ffffff;
+      transform: rotate(-45deg);
+    }
+
+    .candidate-bar {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      display: flex;
+      gap: 6px;
+      padding: 6px;
+      background: rgba(15, 23, 42, 0.72);
+      border-radius: 6px;
+      z-index: 2;
+    }
+
+    .candidate-bar[hidden] {
+      display: none;
+    }
+
+    .candidate-thumb {
+      padding: 0;
+      border: 2px solid transparent;
+      border-radius: 4px;
+      background: none;
+      cursor: pointer;
+      line-height: 0;
+    }
+
+    .candidate-thumb canvas {
+      width: auto;
+      height: 56px;
+      border-radius: 2px;
+    }
+
+    .candidate-thumb.active {
+      border-color: #ffffff;
+    }
+
+    .source-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .source-toggle button {
+      border: none;
+      background: transparent;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .source-toggle button.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.2);
+    }
+
+    /* ComfyUI Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-muted);
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      padding: 6px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--text);
+      background: var(--surface);
+      user-select: text;
+    }
+
+    .field textarea {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    .field-inline {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .field-inline > input,
+    .field-inline > select {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .field-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .comfy-status {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 4px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .comfy-status.ok {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    .comfy-status.err {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-muted);
+    }
   </style>
 </head>
 <body>
@@ -371,6 +744,14 @@
         <input type="color" id="colorPicker" value="#d97706" />
       </label>
 
+      <div class="divider palette-divider" id="paletteDivider" hidden></div>
+      <div class="palette-bar" id="paletteBar" hidden>
+        <span class="palette-label">Palette</span>
+        <div class="palette-swatches" id="paletteSwatches"></div>
+        <button type="button" class="panel-btn" id="pickPaletteBtn" title="Click colors on the reference image to build your own palette. The flattened result snaps every pixel to the closest picked color. Right-click a swatch to remove it.">Pick colors</button>
+        <button type="button" class="panel-btn" id="autoPaletteBtn" hidden title="Discard picked colors and go back to the automatically extracted palette">Auto</button>
+      </div>
+
       <div class="divider"></div>
 
       <button type="button" class="btn" id="undoBtn" disabled>Undo</button>
@@ -387,7 +768,7 @@
       <section class="panel" id="imagePanel">
         <div class="panel-header">
           <span class="panel-title">Reference Image</span>
-          <div class="panel-controls">
+          <div class="panel-controls" style="flex-wrap: wrap;">
             <div class="file-input-wrap">
               <label class="file-btn">
                 Upload image
@@ -395,10 +776,29 @@
               </label>
               <span class="file-name" id="fileNameLabel">No image loaded</span>
             </div>
+            <label class="grid-input-group palette-count" id="paletteCountGroup" hidden title="Number of dominant colors to extract into the toolbar palette">
+              <span>Colors:</span>
+              <select id="paletteCountSelect"></select>
+            </label>
+            <div class="source-toggle" id="sourceToggle" hidden>
+              <button type="button" id="showOriginalBtn" class="active">Original</button>
+              <button type="button" id="showFlattenedBtn">Flattened</button>
+              <button type="button" id="showReimaginedBtn" hidden>Reimagined</button>
+            </div>
+            <button type="button" class="panel-btn" id="bboxBtn" disabled title="Drag a bounding box on the reference image">Select BBox</button>
+            <input type="text" id="motifInput" class="motif-input" placeholder="What is it? e.g. palmette flower in a round medallion" title="Name the motif before redrawing it, the way a designer identifies the blurred shape first. Used by the AI engines." />
+            <button type="button" class="panel-btn panel-btn-primary" id="flattenBtn" disabled title="Redraw the selected crop as a clean image (Stable Diffusion 1.5 + ControlNet Tile via ComfyUI)">Reimagine</button>
+            <button type="button" class="panel-btn" id="cancelComfyBtn" hidden>Cancel</button>
+            <button type="button" class="panel-btn" id="comfySettingsBtn" title="Configure ComfyUI server and workflow">ComfyUI</button>
           </div>
         </div>
         <div class="canvas-wrap" id="imageWrap">
           <canvas id="imageCanvas"></canvas>
+          <div class="candidate-bar" id="candidateBar" hidden aria-label="Reimagined candidates"></div>
+          <div class="shade-bar" id="shadeBar" hidden aria-label="Shades in the selection">
+            <span class="shade-bar-label" id="shadeBarLabel">Shades</span>
+            <div class="shade-chips" id="shadeChips"></div>
+          </div>
           <div class="drop-overlay" id="dropOverlay">
             <strong>Drop a reference image here</strong>
             <span>or click "Upload image" above</span>
@@ -410,7 +810,7 @@
       <section class="panel" id="gridPanel">
         <div class="panel-header">
           <span class="panel-title">Design Grid</span>
-          <div class="panel-controls">
+          <div class="panel-controls" style="flex-wrap: wrap;">
             <label class="grid-checkbox-group" title="Resize Rows and Cols automatically to match the uploaded image based on Cell size">
               <input type="checkbox" id="autoResizeCheckbox" />
               <span>Auto resize</span>
@@ -428,6 +828,7 @@
               <input type="number" id="cellSizeInput" value="10" step="any" />
               <span>mm</span>
             </label>
+            <button type="button" class="panel-btn panel-btn-primary" id="knotMapBtn" disabled title="Turn the image shown on the left into a knot map: one knot per cell, colored only with the toolbar palette. Rows × Cols set how many knots. Undo with Ctrl+Z.">Knot map</button>
           </div>
         </div>
         <div class="canvas-wrap" id="gridWrap">
@@ -435,6 +836,141 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- ComfyUI Settings Modal -->
+  <div class="modal-backdrop" id="comfyModalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="comfyModalTitle">
+      <div class="modal-header">
+        <h2 id="comfyModalTitle">ComfyUI Settings</h2>
+        <button type="button" class="panel-btn" id="closeComfyModalBtn">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="comfyUrlInput">ComfyUI Server URL</label>
+          <div class="field-inline">
+            <input type="url" id="comfyUrlInput" value="http://127.0.0.1:8188" placeholder="http://127.0.0.1:8188" />
+            <button type="button" class="panel-btn" id="testComfyBtn">Test &amp; Load Models</button>
+          </div>
+          <div class="field-note">
+            Start the local server with <code>tools\start-comfyui.bat</code> (it passes <code>--enable-cors-header "*"</code> so the browser can upload crops and fetch results). Install first with <code>tools\setup-comfyui.ps1</code>.
+          </div>
+        </div>
+
+        <div class="comfy-status" id="comfyConnStatus">Not tested yet</div>
+
+        <div class="field">
+          <label for="comfyEngineSelect">Engine</label>
+          <select id="comfyEngineSelect">
+            <option value="trace">Trace &amp; smooth only (no AI, instant, most faithful)</option>
+            <option value="sd15">SD 1.5 + ControlNet (local, follows outlines exactly)</option>
+            <option value="qwen">Qwen-Image-Edit (cloud GPU, redraws shapes as real motifs)</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="comfyGuideSelect" title="Smooth the crop's color regions before the model sees it (and as the final result for Trace & smooth only)">Trace &amp; smooth</label>
+            <select id="comfyGuideSelect">
+              <option value="off">Off (send raw crop)</option>
+              <option value="smooth">Smooth curves</option>
+              <option value="smooth-sym">Smooth + mirror symmetry</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="comfyGuideSmoothInput" title="Higher = rounder, simpler shapes; lower = keeps more small detail">Smoothing (1 – 15)</label>
+            <input type="number" id="comfyGuideSmoothInput" min="1" max="15" step="1" value="5" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="comfyQwenPromptInput" title="Used by the Qwen engine. {colors} is replaced with the crop's palette names.">Qwen instruction</label>
+          <textarea id="comfyQwenPromptInput" rows="4"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="comfyCkptSelect">Checkpoint (built-in img2img + ControlNet Tile workflow)</label>
+          <select id="comfyCkptSelect">
+            <option value="">Auto-detect first available model</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="comfyPromptInput">Positive Prompt</label>
+          <textarea id="comfyPromptInput" rows="2"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="comfyNegPromptInput">Negative Prompt</label>
+          <textarea id="comfyNegPromptInput" rows="2"></textarea>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="comfyDenoiseInput">Denoise (0.05 – 1.0)</label>
+            <input type="number" id="comfyDenoiseInput" min="0.05" max="1" step="0.05" value="0.75" />
+          </div>
+          <div class="field">
+            <label for="comfyStepsInput">Steps</label>
+            <input type="number" id="comfyStepsInput" min="1" max="150" step="1" value="20" />
+          </div>
+          <div class="field">
+            <label for="comfyControlStrengthInput" title="ControlNet Tile: how tightly the result follows the crop's shapes and colors">Tile strength (0 – 2)</label>
+            <input type="number" id="comfyControlStrengthInput" min="0" max="2" step="0.05" value="0.4" />
+          </div>
+          <div class="field">
+            <label for="comfyEdgeStrengthInput" title="Canny edge ControlNet. Locks outlines so denoise can go higher without inventing motifs. 0 = off.">Outline lock – Canny (0 = off)</label>
+            <input type="number" id="comfyEdgeStrengthInput" min="0" max="2" step="0.05" value="0.4" />
+          </div>
+          <div class="field">
+            <label for="comfyCandidatesSelect" title="Each candidate uses a different random seed (about 20-30 s each on a 4 GB GPU)">Candidates</label>
+            <select id="comfyCandidatesSelect">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="4" selected>4</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="grid-checkbox-group" title="Writes the crop's colors into the prompt, then re-colors the result using only those colors so shades match the original">
+              <input type="checkbox" id="comfySnapCheckbox" checked />
+              <span>Use only the crop's own colors</span>
+            </label>
+            <label class="grid-checkbox-group" title="Merges tiny regions the model invented (speckle, fragments) into their neighbours. Needs the option above.">
+              <input type="checkbox" id="comfyCleanSpecksCheckbox" checked />
+              <span>Remove small specks</span>
+            </label>
+          </div>
+          <div class="field">
+            <label for="comfySnapColorsInput" title="Upper limit on distinct shades found in a selection. Small accent shades are always kept.">Max shades</label>
+            <input type="number" id="comfySnapColorsInput" min="2" max="24" step="1" value="16" />
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-inline" style="justify-content: space-between;">
+            <label for="comfyCustomWorkflowInput">Custom API Workflow JSON (optional)</label>
+            <div class="field-inline">
+              <label class="file-btn" style="padding: 2px 8px;">
+                Load JSON
+                <input type="file" id="comfyWorkflowFileInput" accept=".json,application/json" />
+              </label>
+              <button type="button" class="panel-btn" id="clearCustomWorkflowBtn" style="padding: 2px 8px;">Use Built-in</button>
+            </div>
+          </div>
+          <textarea id="comfyCustomWorkflowInput" rows="5" placeholder="Leave blank for the built-in img2img workflow, or paste ComfyUI 'Save (API Format)' JSON here. Cropped bbox image is injected automatically into LoadImage."></textarea>
+          <label class="grid-checkbox-group">
+            <input type="checkbox" id="injectPromptCheckbox" />
+            <span>Inject Positive/Negative prompts into custom workflow</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="saveComfyModalBtn">Save &amp; Close</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -460,15 +996,129 @@
       let currentColor = '#d97706';
       let autoResize = false;
 
+      // Every colored cell is mirrored into a 1-pixel-per-cell bitmap, so a knot map with hundreds of
+      // thousands of knots draws in a single drawImage instead of one fillRect per cell.
+      const cellBitmap = {
+        canvas: document.createElement('canvas'),
+        ctx: null,
+        image: null, // ImageData, cols × rows
+        valid: false, // false = rebuild from cellColors before the next draw
+        dirty: false, // true = image changed since it was last put on the canvas
+      };
+      const hexRgbCache = new Map();
+
+      function hexToRgb(hex) {
+        let rgb = hexRgbCache.get(hex);
+        if (!rgb) {
+          rgb = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+          hexRgbCache.set(hex, rgb);
+        }
+        return rgb;
+      }
+
+      function writeBitmapCell(key, color) {
+        if (!cellBitmap.valid) return;
+        const { col, row } = parseCellKey(key);
+        const { width, height, data } = cellBitmap.image;
+        if (col < 0 || col >= width || row < 0 || row >= height) return;
+        const i = (row * width + col) * 4;
+        if (color === null) {
+          data[i + 3] = 0;
+        } else {
+          const [r, g, b] = hexToRgb(color);
+          data[i] = r;
+          data[i + 1] = g;
+          data[i + 2] = b;
+          data[i + 3] = 255;
+        }
+        cellBitmap.dirty = true;
+      }
+
+      class CellMap extends Map {
+        set(key, color) {
+          super.set(key, color);
+          writeBitmapCell(key, color);
+          return this;
+        }
+        delete(key) {
+          const had = super.delete(key);
+          if (had) writeBitmapCell(key, null);
+          return had;
+        }
+        clear() {
+          super.clear();
+          cellBitmap.valid = false;
+        }
+      }
+
       // Sparse map of colored cells in grid-space: key "col,row" -> hex color string
-      let cellColors = new Map();
+      const cellColors = new CellMap();
       // Multi-step undo stack: Array<Map<key, prevColorOrNull>>
       const MAX_UNDO_STEPS = 200;
       const undoStack = [];
 
       // Reference image state (placed in shared grid-space coordinates)
+      let originalImage = null;
+      let flattenedImage = null;
+      let reimaginedImage = null; // AI redraw of the selected bbox (different size than the original)
+      let baseWorldRect = null; // original/flattened world rect, restored when leaving 'reimagined'
+      let activeImageSource = 'original'; // 'original' | 'flattened' | 'reimagined'
       let refImage = null;
       let imgWorldRect = { x: 0, y: 0, w: 0, h: 0 };
+
+      // Bounding box selection on Reference Image (stored in active source image pixel coordinates)
+      let bboxSelectMode = false;
+      let imageBBox = null; // { x, y, w, h }
+      let bboxSource = 'original';
+      let bboxDrag = null; // { pointerId, startX, startY }
+
+      // ComfyUI configuration & runtime state
+      const COMFY_STORAGE_KEY = 'rugTracer.comfyConfig';
+      const defaultComfyConfig = {
+        configVersion: 5, // bump when tuned defaults change so stale saved prompts/strengths are not reused
+        engine: 'sd15', // 'sd15' (local) | 'qwen' (cloud GPU via SSH tunnel)
+        qwenPrompt:
+          'Redraw this rug design as a clean flat vector illustration. Keep the same motifs, layout, symmetry and proportions. ' +
+          'Interpret each blurry shape as the motif it represents (flower, leaf, circular medallion, vine, rosette) and draw it ' +
+          'with crisp smooth edges, bold dark outlines and flat solid color fills. Use only these colors: {colors}. ' +
+          'No fabric texture, no shading, do not add new motifs.',
+        qwenSteps: 30,
+        // Trace & smooth guide fed to the model instead of the raw crop: 'off' | 'smooth' | 'smooth-sym'
+        guideMode: 'smooth',
+        guideSmooth: 5, // blur radius in px at 2x crop size; higher = rounder, simpler shapes
+        url: 'http://127.0.0.1:8188',
+        checkpoint: '',
+        positivePrompt:
+          'flat 2d vector illustration, smooth simple shapes, bold black outlines, flat solid color fills, no texture, no shading, same shapes as the reference',
+        // "rug / carpet / textile" are negatives on purpose: naming them in the positive prompt makes the model
+        // add weave, pile and extra ornament that is not in the crop.
+        negativePrompt:
+          'rug, carpet, textile, weave, pile, fringe, embroidery, texture, fibers, extra details, extra ornaments, decoration, shading, gradient, noise, grain, photo, 3d, text, watermark',
+        // Tuned on a rug-border crop (SD 1.5, 640 px) following the designer's priorities: outline and size
+        // accuracy are low priority, color is top. The model starts from the smoothed trace and is held
+        // only loosely (Tile/Canny 0.4) so it can redraw each shape as the named motif (a ring becomes a
+        // round medallion, blobs become rosettes); color is then forced back to the selection's shades and
+        // any shade it dropped is restored from the trace. Without the trace and motif name, keep denoise
+        // <= 0.5 or the model invents a different design.
+        denoise: 0.75,
+        steps: 20,
+        controlStrength: 0.4, // Tile
+        edgeStrength: 0.4, // Canny; 0 = off
+        edgeBlur: 2,
+        edgeLow: 0.2,
+        edgeHigh: 0.5,
+        snapPalette: true, // names the crop's colors in the prompt AND snaps the result to them
+        snapColors: 16, // max shades; the motif extractor keeps every distinct shade up to this
+        cleanSpecks: true, // merge tiny regions the model invented into their neighbours
+        candidates: 4,
+        customWorkflowJson: '',
+        injectPromptInCustom: false,
+      };
+      let comfyConfig = { ...defaultComfyConfig };
+      let comfyAbortController = null;
+      let comfyWs = null;
+      let comfyActivePromptId = null;
+      let comfyRunning = false;
 
       // Interactive interaction state
       let isSpaceDown = false;
@@ -492,7 +1142,50 @@
       const dropOverlay = document.getElementById('dropOverlay');
       const imageInput = document.getElementById('imageInput');
       const fileNameLabel = document.getElementById('fileNameLabel');
+      const sourceToggle = document.getElementById('sourceToggle');
+      const showOriginalBtn = document.getElementById('showOriginalBtn');
+      const showFlattenedBtn = document.getElementById('showFlattenedBtn');
+      const showReimaginedBtn = document.getElementById('showReimaginedBtn');
+      const bboxBtn = document.getElementById('bboxBtn');
+      const flattenBtn = document.getElementById('flattenBtn');
+      const cancelComfyBtn = document.getElementById('cancelComfyBtn');
+      const comfySettingsBtn = document.getElementById('comfySettingsBtn');
+      const comfyModalBackdrop = document.getElementById('comfyModalBackdrop');
+      const closeComfyModalBtn = document.getElementById('closeComfyModalBtn');
+      const saveComfyModalBtn = document.getElementById('saveComfyModalBtn');
+      const comfyUrlInput = document.getElementById('comfyUrlInput');
+      const testComfyBtn = document.getElementById('testComfyBtn');
+      const comfyConnStatus = document.getElementById('comfyConnStatus');
+      const comfyCkptSelect = document.getElementById('comfyCkptSelect');
+      const comfyPromptInput = document.getElementById('comfyPromptInput');
+      const comfyNegPromptInput = document.getElementById('comfyNegPromptInput');
+      const comfyDenoiseInput = document.getElementById('comfyDenoiseInput');
+      const comfyStepsInput = document.getElementById('comfyStepsInput');
+      const comfyControlStrengthInput = document.getElementById('comfyControlStrengthInput');
+      const comfyEdgeStrengthInput = document.getElementById('comfyEdgeStrengthInput');
+      const comfyCandidatesSelect = document.getElementById('comfyCandidatesSelect');
+      const comfySnapCheckbox = document.getElementById('comfySnapCheckbox');
+      const comfySnapColorsInput = document.getElementById('comfySnapColorsInput');
+      const comfyCleanSpecksCheckbox = document.getElementById('comfyCleanSpecksCheckbox');
+      const comfyEngineSelect = document.getElementById('comfyEngineSelect');
+      const comfyGuideSelect = document.getElementById('comfyGuideSelect');
+      const comfyGuideSmoothInput = document.getElementById('comfyGuideSmoothInput');
+      const comfyQwenPromptInput = document.getElementById('comfyQwenPromptInput');
+      const candidateBar = document.getElementById('candidateBar');
+      const motifInput = document.getElementById('motifInput');
+      const shadeBar = document.getElementById('shadeBar');
+      const shadeBarLabel = document.getElementById('shadeBarLabel');
+      const shadeChips = document.getElementById('shadeChips');
+      const comfyCustomWorkflowInput = document.getElementById('comfyCustomWorkflowInput');
+      const comfyWorkflowFileInput = document.getElementById('comfyWorkflowFileInput');
+      const clearCustomWorkflowBtn = document.getElementById('clearCustomWorkflowBtn');
+      const injectPromptCheckbox = document.getElementById('injectPromptCheckbox');
       const autoResizeCheckbox = document.getElementById('autoResizeCheckbox');
+      const paletteDivider = document.getElementById('paletteDivider');
+      const paletteBar = document.getElementById('paletteBar');
+      const paletteSwatches = document.getElementById('paletteSwatches');
+      const paletteCountGroup = document.getElementById('paletteCountGroup');
+      const paletteCountSelect = document.getElementById('paletteCountSelect');
       const rowsInput = document.getElementById('rowsInput');
       const colsInput = document.getElementById('colsInput');
       const cellSizeInput = document.getElementById('cellSizeInput');
@@ -500,6 +1193,8 @@
       const undoBtn = document.getElementById('undoBtn');
       const clearBtn = document.getElementById('clearBtn');
       const statusHint = document.getElementById('statusHint');
+      const knotMapBtn = document.getElementById('knotMapBtn');
+      let knotMapBusy = false;
 
       const DEFAULT_HINT = 'Click/drag cells to color · Ctrl+Z: undo · Wheel/pinch: zoom · Space+drag: pan';
       let hintTimer = null;
@@ -611,6 +1306,20 @@
       function updateActionButtons() {
         undoBtn.disabled = undoStack.length === 0 && !lineStart && !curveState;
         clearBtn.disabled = cellColors.size === 0;
+        bboxBtn.disabled = !refImage || comfyRunning;
+        bboxBtn.classList.toggle('active', bboxSelectMode);
+        const hasValidBBox = Boolean(imageBBox && imageBBox.w >= 4 && imageBBox.h >= 4 && bboxSource === activeImageSource);
+        flattenBtn.disabled = !refImage || !hasValidBBox || comfyRunning;
+        cancelComfyBtn.hidden = !comfyRunning;
+        sourceToggle.hidden = !flattenedImage && !reimaginedImage;
+        showFlattenedBtn.hidden = !flattenedImage;
+        showReimaginedBtn.hidden = !reimaginedImage;
+        showOriginalBtn.classList.toggle('active', activeImageSource === 'original');
+        showFlattenedBtn.classList.toggle('active', activeImageSource === 'flattened');
+        showReimaginedBtn.classList.toggle('active', activeImageSource === 'reimagined');
+        const sourceName = activeImageSource.charAt(0).toUpperCase() + activeImageSource.slice(1);
+        knotMapBtn.disabled = !refImage || paletteColors.length === 0 || knotMapBusy;
+        knotMapBtn.textContent = knotMapBusy ? 'Mapping knots…' : refImage ? `Knot map from ${sourceName}` : 'Knot map';
       }
 
       // =========================================================================
@@ -679,6 +1388,29 @@
         ctx.restore();
       }
 
+      function gridToImagePixel(gx, gy, img) {
+        if (!img || imgWorldRect.w <= 0 || imgWorldRect.h <= 0) {
+          return { x: 0, y: 0 };
+        }
+        const relX = (gx - imgWorldRect.x) / imgWorldRect.w;
+        const relY = (gy - imgWorldRect.y) / imgWorldRect.h;
+        return {
+          x: Math.min(img.naturalWidth, Math.max(0, relX * img.naturalWidth)),
+          y: Math.min(img.naturalHeight, Math.max(0, relY * img.naturalHeight)),
+        };
+      }
+
+      function bboxToWorldRect(bbox, img) {
+        const sx = imgWorldRect.w / img.naturalWidth;
+        const sy = imgWorldRect.h / img.naturalHeight;
+        return {
+          x: imgWorldRect.x + bbox.x * sx,
+          y: imgWorldRect.y + bbox.y * sy,
+          w: bbox.w * sx,
+          h: bbox.h * sy,
+        };
+      }
+
       function renderImagePanel() {
         const { width, height, dpr } = syncCanvasSize(imageCanvas, imageWrap);
         const ctx = imageCtx;
@@ -705,11 +1437,68 @@
           ctx.lineWidth = 1 / viewTransform.scale;
           ctx.setLineDash([5 / viewTransform.scale, 5 / viewTransform.scale]);
           ctx.strokeRect(0, 0, getGridWidth(), getGridHeight());
+          ctx.setLineDash([]);
+
+          // Selected BBox overlay (shown on the source image it belongs to)
+          if (imageBBox && bboxSource === activeImageSource && imageBBox.w > 0 && imageBBox.h > 0) {
+            const box = bboxToWorldRect(imageBBox, refImage);
+            const invScale = 1 / viewTransform.scale;
+
+            // Dim outside bbox within the image bounds
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
+            ctx.beginPath();
+            ctx.rect(imgWorldRect.x, imgWorldRect.y, imgWorldRect.w, imgWorldRect.h);
+            ctx.rect(box.x, box.y, box.w, box.h);
+            ctx.fill('evenodd');
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3 * invScale;
+            ctx.strokeRect(box.x, box.y, box.w, box.h);
+
+            ctx.strokeStyle = '#2563eb';
+            ctx.lineWidth = 1.5 * invScale;
+            ctx.strokeRect(box.x, box.y, box.w, box.h);
+
+            // Pixel dimension label in screen space for readability
+            ctx.save();
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const topLeft = gridToScreen(box.x, box.y);
+            const label = `${Math.round(imageBBox.w)} × ${Math.round(imageBBox.h)} px`;
+            ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+            const textW = ctx.measureText(label).width;
+            const lx = Math.max(6, Math.min(width - textW - 14, topLeft.x));
+            const ly = Math.max(24, topLeft.y - 6);
+            ctx.fillStyle = 'rgba(37, 99, 235, 0.92)';
+            ctx.fillRect(lx, ly - 16, textW + 10, 18);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(label, lx + 5, ly - 3);
+            ctx.restore();
+          }
+
           ctx.restore();
         }
 
         if (hoverState && hoverState.source === 'grid') {
           drawSyncedCrosshair(ctx, width, height, hoverState.gx, hoverState.gy);
+        }
+      }
+
+      // Rebuilds the cell bitmap when the grid size changed or the cells were cleared, then uploads edits
+      function syncCellBitmap() {
+        const cols = gridConfig.cols;
+        const rows = gridConfig.rows;
+        if (!cellBitmap.valid || cellBitmap.image.width !== cols || cellBitmap.image.height !== rows) {
+          cellBitmap.canvas.width = cols;
+          cellBitmap.canvas.height = rows;
+          cellBitmap.ctx = cellBitmap.canvas.getContext('2d');
+          cellBitmap.image = cellBitmap.ctx.createImageData(cols, rows);
+          cellBitmap.valid = true;
+          for (const [key, color] of cellColors.entries()) writeBitmapCell(key, color);
+          cellBitmap.dirty = true;
+        }
+        if (cellBitmap.dirty) {
+          cellBitmap.ctx.putImageData(cellBitmap.image, 0, 0);
+          cellBitmap.dirty = false;
         }
       }
 
@@ -733,15 +1522,12 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, gridW, gridH);
 
-        // Colored cells (drawn in grid-space coordinates)
-        for (const [key, color] of cellColors.entries()) {
-          const { col, row } = parseCellKey(key);
-          if (col < 0 || col >= gridConfig.cols || row < 0 || row >= gridConfig.rows) {
-            continue;
-          }
-          ctx.fillStyle = color;
-          ctx.fillRect(col * cs, row * cs, cs, cs);
-        }
+        // Colored cells: the 1-pixel-per-cell bitmap scaled up with nearest-neighbour sampling
+        syncCellBitmap();
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(cellBitmap.canvas, 0, 0, gridW, gridH);
+        ctx.restore();
 
         // Visible grid-space bounds for culling large/dense grids
         const minGx = Math.max(0, -viewTransform.offsetX * invScale);
@@ -1189,6 +1975,28 @@
             return;
           }
 
+          if (sourceName === 'image' && pickPaletteMode && refImage && e.button === 0) {
+            e.preventDefault();
+            const { sx, sy } = getCanvasPoint(canvas, e.clientX, e.clientY);
+            const g = screenToGrid(sx, sy);
+            addPickedColorAt(g.x, g.y);
+            return;
+          }
+
+          if (sourceName === 'image' && bboxSelectMode && refImage && e.button === 0) {
+            e.preventDefault();
+            const { sx, sy } = getCanvasPoint(canvas, e.clientX, e.clientY);
+            const g = screenToGrid(sx, sy);
+            const p = gridToImagePixel(g.x, g.y, refImage);
+            bboxDrag = { pointerId: e.pointerId, startX: p.x, startY: p.y };
+            imageBBox = { x: p.x, y: p.y, w: 0, h: 0 };
+            bboxSource = activeImageSource;
+            canvas.setPointerCapture(e.pointerId);
+            scheduleRender();
+            updateActionButtons();
+            return;
+          }
+
           if (sourceName === 'grid' && e.button === 0) {
             handleGridPointerDown(e);
           }
@@ -1216,6 +2024,18 @@
           const { sx, sy } = getCanvasPoint(canvas, e.clientX, e.clientY);
           const gridPt = screenToGrid(sx, sy);
           hoverState = { source: sourceName, gx: gridPt.x, gy: gridPt.y };
+
+          if (bboxDrag && bboxDrag.pointerId === e.pointerId && refImage) {
+            const p = gridToImagePixel(gridPt.x, gridPt.y, refImage);
+            imageBBox = {
+              x: Math.min(bboxDrag.startX, p.x),
+              y: Math.min(bboxDrag.startY, p.y),
+              w: Math.abs(p.x - bboxDrag.startX),
+              h: Math.abs(p.y - bboxDrag.startY),
+            };
+            scheduleRender();
+            return;
+          }
 
           if (panState && panState.pointerId === e.pointerId) {
             const dx = e.clientX - panState.lastX;
@@ -1284,6 +2104,32 @@
           if (panState && panState.pointerId === e.pointerId) {
             panState = null;
             updateCursors();
+            scheduleRender();
+          }
+
+          if (bboxDrag && bboxDrag.pointerId === e.pointerId) {
+            bboxDrag = null;
+            if (imageBBox) {
+              // Snap to whole pixels so the crop sent to the model matches the overlay label
+              const x = Math.floor(imageBBox.x);
+              const y = Math.floor(imageBBox.y);
+              imageBBox = {
+                x,
+                y,
+                w: Math.max(0, Math.min(Math.round(imageBBox.x + imageBBox.w) - x, refImage.naturalWidth - x)),
+                h: Math.max(0, Math.min(Math.round(imageBBox.y + imageBBox.h) - y, refImage.naturalHeight - y)),
+              };
+              if (imageBBox.w < 4 || imageBBox.h < 4) {
+                imageBBox = null;
+                showHint('Selection too small — drag a larger box');
+              } else {
+                bboxSelectMode = false;
+                showHint(`Crop ${imageBBox.w} × ${imageBBox.h} px selected — name the motif, check its shades, then Reimagine`);
+              }
+              refreshShadeBar();
+            }
+            updateCursors();
+            updateActionButtons();
             scheduleRender();
           }
 
@@ -1449,6 +2295,19 @@
         img.onload = () => {
           URL.revokeObjectURL(url);
           refImage = img;
+          originalImage = img;
+          flattenedImage = null;
+          reimaginedImage = null;
+          candidates = [];
+          renderCandidateBar();
+          baseWorldRect = null;
+          imageBBox = null;
+          bboxSelectMode = false;
+          pickPaletteMode = false;
+          customPalette = null;
+          updateCursors();
+          flattenRequestId++;
+          activeImageSource = 'original';
           fileNameLabel.textContent = file.name;
           dropOverlay.classList.add('hidden');
 
@@ -1471,6 +2330,7 @@
 
           fitViewToGrid();
           scheduleRender();
+          refreshPalette();
         };
         img.src = url;
       }
@@ -1523,7 +2383,7 @@
           gridCanvas.style.cursor = 'grab';
           return;
         }
-        imageCanvas.style.cursor = 'default';
+        imageCanvas.style.cursor = bboxSelectMode || pickPaletteMode ? 'crosshair' : 'default';
         gridCanvas.style.cursor = activeTool === 'fill' ? 'pointer' : 'crosshair';
       }
 
@@ -1543,7 +2403,683 @@
 
       colorPicker.addEventListener('input', (e) => {
         currentColor = e.target.value;
+        syncPaletteActive();
       });
+
+      // =========================================================================
+      // Palette Extraction: k-means++ seeding in CIE Lab space, then pruning of
+      // small clusters and near-duplicate shades (the smaller gradients).
+      // =========================================================================
+      const PALETTE_SAMPLE_MAX = 256;   // longest side of the image used for analysis
+      const PALETTE_MIN_SHARE = 0.005;  // clusters covering < 0.5% of pixels are gradient noise
+      const PALETTE_MERGE_DELTA_E = 10; // clusters closer than this (CIE76 ΔE) count as one colour
+      const PALETTE_MIN_COLORS = 2;
+      const PALETTE_MAX_COLORS = 16;
+      const PALETTE_DEFAULT_COLORS = 6;
+      const PALETTE_KMEANS_ITERS = 30;
+      let paletteColors = []; // Array<{ hex, share }>
+
+      for (let k = PALETTE_MIN_COLORS; k <= PALETTE_MAX_COLORS; k++) {
+        paletteCountSelect.add(new Option(String(k), String(k)));
+      }
+      paletteCountSelect.value = String(PALETTE_DEFAULT_COLORS);
+
+      // Deterministic PRNG so the same image and count always give the same palette
+      function mulberry32(seed) {
+        return function () {
+          seed |= 0;
+          seed = (seed + 0x6d2b79f5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function srgbToLinear(v) {
+        const c = v / 255;
+        return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      }
+
+      // Lookup table for the sRGB -> linear step (avoids a pow() per channel per pixel)
+      const SRGB_TO_LINEAR_LUT = new Float64Array(256);
+      for (let i = 0; i < 256; i++) SRGB_TO_LINEAR_LUT[i] = srgbToLinear(i);
+
+      function linearToSrgbByte(v) {
+        const c = Math.min(1, Math.max(0, v));
+        const s = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+        return Math.round(Math.min(1, Math.max(0, s)) * 255);
+      }
+
+      function rgbToLab(r, g, b) {
+        return linearRgbToLab(srgbToLinear(r), srgbToLinear(g), srgbToLinear(b));
+      }
+
+      function linearRgbToLab(lr, lg, lb) {
+        const x = (lr * 0.4124564 + lg * 0.3575761 + lb * 0.1804375) / 0.95047;
+        const y = lr * 0.2126729 + lg * 0.7151522 + lb * 0.072175;
+        const z = (lr * 0.0193339 + lg * 0.119192 + lb * 0.9503041) / 1.08883;
+        const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+        const fx = f(x);
+        const fy = f(y);
+        const fz = f(z);
+        return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+      }
+
+      function labToHex(L, a, b) {
+        const fy = (L + 16) / 116;
+        const fx = fy + a / 500;
+        const fz = fy - b / 200;
+        const finv = (t) => (t * t * t > 0.008856 ? t * t * t : (t - 16 / 116) / 7.787);
+        const X = finv(fx) * 0.95047;
+        const Y = finv(fy);
+        const Z = finv(fz) * 1.08883;
+        const r = 3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z;
+        const g = -0.969266 * X + 1.8760108 * Y + 0.041556 * Z;
+        const bl = 0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z;
+        const hex = (v) => linearToSrgbByte(v).toString(16).padStart(2, '0');
+        return `#${hex(r)}${hex(g)}${hex(bl)}`;
+      }
+
+      // Returns { px: Float64Array (L,a,b triplets), n } for opaque pixels of the downsampled image
+      function samplePixelsLab(img) {
+        const scale = Math.min(1, PALETTE_SAMPLE_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        const data = ctx.getImageData(0, 0, w, h).data;
+        const px = new Float64Array(w * h * 3);
+        let n = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] < 128) continue;
+          const lab = rgbToLab(data[i], data[i + 1], data[i + 2]);
+          px[n * 3] = lab[0];
+          px[n * 3 + 1] = lab[1];
+          px[n * 3 + 2] = lab[2];
+          n++;
+        }
+        return { px, n };
+      }
+
+      function labDist2(px, i, c) {
+        const dL = px[i * 3] - c[0];
+        const da = px[i * 3 + 1] - c[1];
+        const db = px[i * 3 + 2] - c[2];
+        return dL * dL + da * da + db * db;
+      }
+
+      function pixelAsLab(px, i) {
+        return [px[i * 3], px[i * 3 + 1], px[i * 3 + 2]];
+      }
+
+      // k-means++ seeding: each new centre is sampled proportionally to squared distance
+      // from the centres chosen so far, so the seeds are the most distinct colours.
+      function kmeansPlusPlusSeeds(px, n, k, rand) {
+        const seeds = [pixelAsLab(px, Math.floor(rand() * n))];
+        const minD2 = new Float64Array(n).fill(Infinity);
+        while (seeds.length < k) {
+          const last = seeds[seeds.length - 1];
+          let total = 0;
+          for (let i = 0; i < n; i++) {
+            const d = labDist2(px, i, last);
+            if (d < minD2[i]) minD2[i] = d;
+            total += minD2[i];
+          }
+          if (total <= 0) break; // every pixel already matches a seed exactly
+          let r = rand() * total;
+          let pick = n - 1;
+          for (let i = 0; i < n; i++) {
+            r -= minD2[i];
+            if (r <= 0) {
+              pick = i;
+              break;
+            }
+          }
+          seeds.push(pixelAsLab(px, pick));
+        }
+        return seeds;
+      }
+
+      // Lloyd iterations starting from k-means++ seeds
+      function runKMeans(px, n, k, rand) {
+        const centers = kmeansPlusPlusSeeds(px, n, k, rand);
+        const kk = centers.length;
+        const assign = new Int32Array(n).fill(-1);
+        let counts = new Float64Array(kk);
+        for (let iter = 0; iter < PALETTE_KMEANS_ITERS; iter++) {
+          const sums = new Float64Array(kk * 3);
+          counts = new Float64Array(kk);
+          let changed = 0;
+          for (let i = 0; i < n; i++) {
+            let best = 0;
+            let bestD = Infinity;
+            for (let c = 0; c < kk; c++) {
+              const d = labDist2(px, i, centers[c]);
+              if (d < bestD) {
+                bestD = d;
+                best = c;
+              }
+            }
+            if (assign[i] !== best) {
+              assign[i] = best;
+              changed++;
+            }
+            counts[best]++;
+            sums[best * 3] += px[i * 3];
+            sums[best * 3 + 1] += px[i * 3 + 1];
+            sums[best * 3 + 2] += px[i * 3 + 2];
+          }
+          for (let c = 0; c < kk; c++) {
+            if (counts[c] > 0) {
+              centers[c] = [sums[c * 3] / counts[c], sums[c * 3 + 1] / counts[c], sums[c * 3 + 2] / counts[c]];
+            }
+          }
+          if (changed === 0) break;
+        }
+        return { centers, counts, n };
+      }
+
+      // Drop tiny clusters (gradient noise) and merge near-duplicate shades, keeping the dominant one
+      function prunePalette({ centers, counts, n }, minShare, mergeDeltaE) {
+        const order = centers
+          .map((_, i) => i)
+          .filter((i) => counts[i] / n >= minShare)
+          .sort((a, b) => counts[b] - counts[a]);
+        const kept = [];
+        for (const i of order) {
+          const c = centers[i];
+          const distinct = kept.every((j) => {
+            const o = centers[j];
+            return Math.hypot(c[0] - o[0], c[1] - o[1], c[2] - o[2]) >= mergeDeltaE;
+          });
+          if (distinct) kept.push(i);
+        }
+        return kept.map((i) => ({ lab: centers[i], share: counts[i] / n }));
+      }
+
+      // Step down to a lower colour count one colour at a time: find the two closest colours,
+      // eliminate the one with the smaller share, and give its share to the survivor (its closest match).
+      function reducePalette(entries, want) {
+        const pal = entries.map((p) => ({ lab: p.lab, share: p.share }));
+        while (pal.length > want && pal.length > 1) {
+          let bi = 0;
+          let bj = 1;
+          let bestD = Infinity;
+          for (let i = 0; i < pal.length; i++) {
+            for (let j = i + 1; j < pal.length; j++) {
+              const a = pal[i].lab;
+              const b = pal[j].lab;
+              const d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+              if (d < bestD) {
+                bestD = d;
+                bi = i;
+                bj = j;
+              }
+            }
+          }
+          const drop = pal[bi].share < pal[bj].share ? bi : bj;
+          const keep = drop === bi ? bj : bi;
+          pal[keep].share += pal[drop].share;
+          pal.splice(drop, 1);
+        }
+        return pal;
+      }
+
+      // The full-detail palette is computed once per image; lower counts are derived from it by reduction
+      const basePaletteCache = new WeakMap(); // img -> Array<{ lab, share }>
+
+      function extractPalette(img, want) {
+        let base = basePaletteCache.get(img);
+        if (!base) {
+          base = extractBasePalette(img, PALETTE_MAX_COLORS);
+          basePaletteCache.set(img, base);
+        }
+        const entries = want < base.length
+          ? reducePalette(base, want)
+          : want > base.length && want > PALETTE_MAX_COLORS
+            ? extractBasePalette(img, want)
+            : base;
+        return entries
+          .slice()
+          .sort((a, b) => b.share - a.share)
+          .map((p) => ({ hex: labToHex(p.lab[0], p.lab[1], p.lab[2]), share: p.share }));
+      }
+
+      function extractBasePalette(img, want) {
+        const { px, n } = samplePixelsLab(img);
+        if (n === 0) return [];
+        const rand = mulberry32(20240601);
+        const maxK = Math.max(want * 4, 48);
+        let kept = [];
+
+        // Normal pass: prune gradient noise and near-duplicates. If that leaves too few colors,
+        // seed more centres (k-means++ keeps picking the most distinct ones) and try again.
+        let k = want;
+        for (let attempt = 0; attempt < 12 && kept.length < want && k <= maxK; attempt++) {
+          const res = runKMeans(px, n, k, rand);
+          kept = prunePalette(res, PALETTE_MIN_SHARE, PALETTE_MERGE_DELTA_E);
+          if (kept.length >= want) break;
+          k = Math.min(maxK, k + Math.max(1, (want - kept.length) * 2));
+        }
+
+        // Fallback: the image has enough distinct colours but they are close together,
+        // so relax the merge threshold until the requested count is reached.
+        if (kept.length < want) {
+          const res = runKMeans(px, n, maxK, rand);
+          for (const mergeDE of [6, 3, 1]) {
+            kept = prunePalette(res, PALETTE_MIN_SHARE / 2, mergeDE);
+            if (kept.length >= want) break;
+          }
+        }
+
+        kept.sort((a, b) => b.share - a.share);
+        return kept.slice(0, want);
+      }
+
+      function syncPaletteActive() {
+        paletteSwatches.querySelectorAll('.palette-swatch').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.hex === currentColor);
+        });
+      }
+
+      function renderPalette() {
+        paletteSwatches.textContent = '';
+        for (const { hex, share } of paletteColors) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'palette-swatch';
+          btn.dataset.hex = hex;
+          btn.style.background = hex;
+          btn.title = `${hex} · ${(share * 100).toFixed(1)}% of image`;
+          btn.setAttribute('aria-label', `Use color ${hex}`);
+          if (customPalette) {
+            btn.title = `${hex} · picked color (right-click to remove)`;
+            btn.addEventListener('contextmenu', (ev) => {
+              ev.preventDefault();
+              customPalette = customPalette.filter((c) => c.hex !== hex);
+              if (customPalette.length === 0) customPalette = null;
+              refreshPalette();
+              if (!pickPaletteMode) updateFlattenedImage();
+            });
+          }
+          btn.addEventListener('click', () => {
+            currentColor = hex;
+            colorPicker.value = hex;
+            syncPaletteActive();
+          });
+          paletteSwatches.appendChild(btn);
+        }
+        syncPaletteActive();
+      }
+
+      function refreshPalette() {
+        refreshShadeBar(); // picked colors feed the Reimagine shade bar
+        // Always extract from the uploaded original, never the flattened view, so the colour count can go back up
+        const visible = Boolean(originalImage);
+        paletteCountGroup.hidden = !visible;
+        paletteBar.hidden = !visible;
+        paletteDivider.hidden = !visible;
+        if (!visible) return;
+        const want = parseInt(paletteCountSelect.value, 10);
+        paletteColors = customPalette ? customPalette.slice() : extractPalette(originalImage, want);
+        updateActionButtons(); // the knot map needs a palette
+        paletteCountSelect.disabled = Boolean(customPalette);
+        autoPaletteBtn.hidden = !customPalette;
+        pickPaletteBtn.classList.toggle('active', pickPaletteMode);
+        pickPaletteBtn.textContent = pickPaletteMode
+          ? (customPalette ? `Apply palette (${customPalette.length})` : 'Cancel picking')
+          : (customPalette ? 'Edit colors' : 'Pick colors');
+        pickPaletteBtn.classList.toggle('panel-btn-primary', pickPaletteMode && Boolean(customPalette));
+        renderPalette();
+        if (customPalette) { paletteSwatches.title = ''; return; }
+        paletteSwatches.title = paletteColors.length < want
+          ? `Only ${paletteColors.length} distinct colors found (requested ${want})`
+          : '';
+      }
+
+      // =========================================================================
+      // Custom palette: the user clicks colors on the reference image; the flattened
+      // result then snaps every pixel to the closest picked color (CIE Lab distance).
+      // =========================================================================
+      let pickPaletteMode = false;
+      let customPalette = null; // null = automatic palette; otherwise Array<{ hex, share }>
+      const pickPaletteBtn = document.getElementById('pickPaletteBtn');
+      const autoPaletteBtn = document.getElementById('autoPaletteBtn');
+      const pickSampleCanvas = document.createElement('canvas');
+      const pickSampleCtx = pickSampleCanvas.getContext('2d', { willReadFrequently: true });
+      let pickSampleSource = null;
+
+      // Average a 3x3 neighbourhood of the unflattened source so picks aren't thrown off by noise
+      function sampleImageColor(img, px, py) {
+        if (pickSampleSource !== img) {
+          pickSampleCanvas.width = img.naturalWidth || img.width;
+          pickSampleCanvas.height = img.naturalHeight || img.height;
+          pickSampleCtx.clearRect(0, 0, pickSampleCanvas.width, pickSampleCanvas.height);
+          pickSampleCtx.drawImage(img, 0, 0);
+          pickSampleSource = img;
+        }
+        const w = pickSampleCanvas.width;
+        const h = pickSampleCanvas.height;
+        const x0 = Math.max(0, Math.min(w - 1, Math.floor(px)) - 1);
+        const y0 = Math.max(0, Math.min(h - 1, Math.floor(py)) - 1);
+        const sw = Math.min(3, w - x0);
+        const sh = Math.min(3, h - y0);
+        const d = pickSampleCtx.getImageData(x0, y0, sw, sh).data;
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] === 0) continue;
+          r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+        }
+        if (!n) return null;
+        const hx = (v) => Math.round(v / n).toString(16).padStart(2, '0');
+        return `#${hx(r)}${hx(g)}${hx(b)}`;
+      }
+
+      function addPickedColorAt(gx, gy) {
+        // Original and flattened share placement, so always sample the original's true colors
+        const src = activeImageSource === 'reimagined' ? refImage : originalImage;
+        if (!src) return;
+        const r = imgWorldRect;
+        if (gx < r.x || gy < r.y || gx > r.x + r.w || gy > r.y + r.h) return;
+        const p = gridToImagePixel(gx, gy, src);
+        const hex = sampleImageColor(src, p.x, p.y);
+        if (!hex) return;
+        if (!customPalette) customPalette = [];
+        if (customPalette.some((c) => c.hex === hex)) return;
+        customPalette.push({ hex, share: 0 });
+        currentColor = hex;
+        colorPicker.value = hex;
+        refreshPalette();
+        showHint(`${customPalette.length} color${customPalette.length === 1 ? '' : 's'} picked · click "Apply palette" to see the final image`, 0);
+      }
+
+      pickPaletteBtn.addEventListener('click', () => {
+        pickPaletteMode = !pickPaletteMode;
+        if (pickPaletteMode && bboxSelectMode) {
+          bboxSelectMode = false;
+          updateActionButtons();
+        }
+        if (pickPaletteMode) {
+          if (activeImageSource === 'flattened') setImageSource('original');
+          showHint('Click colors on the reference image to add them to your palette · right-click a swatch to remove', 0);
+          refreshPalette();
+          updateCursors();
+        } else {
+          // Finalise: snap the whole image to the picked colors and show the result
+          refreshPalette();
+          updateCursors();
+          showHint(DEFAULT_HINT, 0);
+          updateFlattenedImage();
+        }
+      });
+
+      autoPaletteBtn.addEventListener('click', () => {
+        customPalette = null;
+        pickPaletteMode = false;
+        updateCursors();
+        refreshPalette();
+        updateFlattenedImage();
+      });
+
+      paletteCountSelect.addEventListener('change', () => {
+        refreshPalette();
+        updateFlattenedImage();
+      });
+
+      // =========================================================================
+      // Flattened Version: every pixel of the original snapped to its nearest palette colour
+      // =========================================================================
+      let flattenRequestId = 0;
+
+      function setImageSource(source) {
+        const next =
+          source === 'reimagined' ? reimaginedImage : source === 'flattened' ? flattenedImage : originalImage;
+        if (!next) return;
+
+        // The reimagined crop has its own size, so it gets its own placement in grid-space;
+        // original/flattened share one placement, which is restored when leaving 'reimagined'.
+        if (source === 'reimagined' && activeImageSource !== 'reimagined') {
+          baseWorldRect = { ...imgWorldRect };
+        } else if (source !== 'reimagined' && activeImageSource === 'reimagined' && baseWorldRect) {
+          imgWorldRect = baseWorldRect;
+          baseWorldRect = null;
+        }
+
+        activeImageSource = source;
+        refImage = next;
+        if (source === 'reimagined') {
+          const gridW = getGridWidth();
+          const gridH = getGridHeight();
+          const fit = Math.min(gridW / next.naturalWidth, gridH / next.naturalHeight);
+          const w = next.naturalWidth * fit;
+          const h = next.naturalHeight * fit;
+          imgWorldRect = { x: (gridW - w) / 2, y: (gridH - h) / 2, w, h };
+        }
+        fitViewToGrid();
+        scheduleRender();
+        updateActionButtons();
+        refreshShadeBar(); // the selection belongs to one source; hide its shades on the others
+      }
+
+      // (r, g, b) -> index of the nearest palette colour in CIE Lab. A 6-bit-per-channel lookup table,
+      // filled lazily from each bin's centre, keeps this fast on large photos.
+      function createPaletteMatcher(colors) {
+        const palLab = colors.map(({ hex }) => rgbToLab(...hexToRgb(hex)));
+        const lut = new Int16Array(64 * 64 * 64).fill(-1);
+        return (r, g, b) => {
+          const key = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2);
+          let idx = lut[key];
+          if (idx < 0) {
+            const lab = rgbToLab((r & ~3) + 2, (g & ~3) + 2, (b & ~3) + 2);
+            let bestD = Infinity;
+            idx = 0;
+            for (let p = 0; p < palLab.length; p++) {
+              const pl = palLab[p];
+              const dL = lab[0] - pl[0];
+              const da = lab[1] - pl[1];
+              const db = lab[2] - pl[2];
+              const dd = dL * dL + da * da + db * db;
+              if (dd < bestD) {
+                bestD = dd;
+                idx = p;
+              }
+            }
+            lut[key] = idx;
+          }
+          return idx;
+        };
+      }
+
+      // Returns a canvas (usable wherever the image is drawn) with every opaque pixel snapped to
+      // its nearest palette colour.
+      async function buildFlattenedImage(img, colors) {
+        await new Promise((resolve) => setTimeout(resolve, 0)); // let the "Flattening…" hint paint first
+
+        const w = img.naturalWidth;
+        const h = img.naturalHeight;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        const imageData = ctx.getImageData(0, 0, w, h);
+        const d = imageData.data;
+
+        const palRgb = colors.map(({ hex }) => hexToRgb(hex));
+        const nearest = createPaletteMatcher(colors);
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] === 0) continue;
+          const c = palRgb[nearest(d[i], d[i + 1], d[i + 2])];
+          d[i] = c[0];
+          d[i + 1] = c[1];
+          d[i + 2] = c[2];
+        }
+        ctx.putImageData(imageData, 0, 0);
+        // Expose the same size properties the rest of the app reads from a loaded image
+        canvas.naturalWidth = w;
+        canvas.naturalHeight = h;
+        return canvas;
+      }
+
+      async function updateFlattenedImage() {
+        const requestId = ++flattenRequestId;
+        if (!originalImage || paletteColors.length === 0) {
+          flattenedImage = null;
+          if (activeImageSource === 'flattened') setImageSource('original');
+          else updateActionButtons();
+          return;
+        }
+        showHint(`Flattening to ${paletteColors.length} colors…`, 0);
+        try {
+          const img = await buildFlattenedImage(originalImage, paletteColors);
+          if (requestId !== flattenRequestId) return; // a newer request or upload superseded this one
+          flattenedImage = img;
+          setImageSource('flattened');
+        } catch (err) {
+          console.error(err);
+          if (requestId === flattenRequestId) updateActionButtons();
+        } finally {
+          if (requestId === flattenRequestId) showHint(DEFAULT_HINT, 0);
+        }
+      }
+
+      showOriginalBtn.addEventListener('click', () => setImageSource('original'));
+      showFlattenedBtn.addEventListener('click', () => setImageSource('flattened'));
+      showReimaginedBtn.addEventListener('click', () => setImageSource('reimagined'));
+
+      // =========================================================================
+      // Knot Map: the image on the left turned into one knot per grid cell, in palette colors only
+      // =========================================================================
+      const KNOT_MAP_MAX_CELLS = 1000000;
+      const KNOT_MAP_MAX_PIXELS = 16000000; // larger sources are scaled down before voting
+      const NO_KNOT = 0xffff; // transparent pixel: no vote
+
+      // Pixel span [start, end) under each column or row of cells. Cells whose centre falls off the
+      // image are skipped, so the knot map covers exactly the area the image covers.
+      function knotSpans(count, origin, size, px) {
+        const cs = gridConfig.cellSize;
+        const spans = [];
+        for (let k = 0; k < count; k++) {
+          const centre = (k + 0.5) * cs;
+          if (centre < origin || centre >= origin + size) continue;
+          const a = Math.max(0, Math.min(px - 1, Math.floor(((k * cs - origin) / size) * px)));
+          const b = Math.max(a + 1, Math.min(px, Math.ceil((((k + 1) * cs - origin) / size) * px)));
+          spans.push([k, a, b]);
+        }
+        return spans;
+      }
+
+      // Each cell takes the palette color most of its pixels snap to (a majority vote, not an average),
+      // so shapes stay crisp and no in-between shade appears where two colors meet.
+      async function buildKnotMap(img, rect, colors) {
+        await new Promise((resolve) => setTimeout(resolve, 0)); // let the "Mapping…" hint paint first
+
+        const natW = img.naturalWidth;
+        const natH = img.naturalHeight;
+        const s = Math.min(1, Math.sqrt(KNOT_MAP_MAX_PIXELS / (natW * natH)));
+        const w = Math.max(1, Math.round(natW * s));
+        const h = Math.max(1, Math.round(natH * s));
+
+        const colSpans = knotSpans(gridConfig.cols, rect.x, rect.w, w);
+        const rowSpans = knotSpans(gridConfig.rows, rect.y, rect.h, h);
+        const cellCount = colSpans.length * rowSpans.length;
+        if (cellCount > KNOT_MAP_MAX_CELLS) {
+          throw new Error(
+            `The image covers ${cellCount.toLocaleString()} cells (limit ${KNOT_MAP_MAX_CELLS.toLocaleString()}) — ` +
+              'raise Cell size or lower Rows/Cols'
+          );
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        const d = ctx.getImageData(0, 0, w, h).data;
+
+        const nearest = createPaletteMatcher(colors);
+        const pal = new Uint16Array(w * h);
+        for (let p = 0, i = 0; p < pal.length; p++, i += 4) {
+          pal[p] = d[i + 3] < 128 ? NO_KNOT : nearest(d[i], d[i + 1], d[i + 2]);
+        }
+
+        const votes = new Uint32Array(colors.length);
+        const knots = new Map();
+        for (const [row, y0, y1] of rowSpans) {
+          for (const [col, x0, x1] of colSpans) {
+            votes.fill(0);
+            let best = -1;
+            let bestVotes = 0;
+            for (let y = y0; y < y1; y++) {
+              for (let p = y * w + x0, end = y * w + x1; p < end; p++) {
+                const v = pal[p];
+                if (v === NO_KNOT) continue;
+                const n = ++votes[v];
+                if (n > bestVotes) {
+                  bestVotes = n;
+                  best = v;
+                }
+              }
+            }
+            if (best >= 0) knots.set(cellKey(col, row), colors[best].hex);
+          }
+        }
+        return knots;
+      }
+
+      async function createKnotMap() {
+        if (knotMapBusy || !refImage || paletteColors.length === 0) return;
+        const img = refImage;
+        const source = activeImageSource;
+        const colors = paletteColors.slice();
+        knotMapBusy = true;
+        updateActionButtons();
+        showHint(`Mapping the ${source} image to knots in ${colors.length} palette colors…`, 0);
+        try {
+          const knots = await buildKnotMap(img, { ...imgWorldRect }, colors);
+          if (img !== refImage) {
+            showHint('Knot map discarded — the image changed while it was being made');
+            return;
+          }
+          if (knots.size === 0) {
+            showHint('The image does not cover any grid cells — nothing to map');
+            return;
+          }
+
+          // Replaces the whole design as one undo step, so Ctrl+Z brings the previous one back
+          const changes = new Map();
+          for (const [key, prev] of cellColors.entries()) {
+            if (knots.get(key) !== prev) changes.set(key, prev);
+          }
+          for (const key of knots.keys()) {
+            if (!cellColors.has(key)) changes.set(key, null);
+          }
+          cellColors.clear();
+          for (const [key, color] of knots.entries()) cellColors.set(key, color);
+          pushUndo(changes);
+
+          paintDrag = null;
+          lineStart = null;
+          curveState = null;
+          const used = new Set(knots.values()).size;
+          showHint(
+            `Knot map: ${knots.size.toLocaleString()} knots in ${used} of ${colors.length} palette colors from the ` +
+              `${source} image · click a palette swatch and paint to edit · Ctrl+Z undoes`,
+            8000
+          );
+        } catch (err) {
+          console.error(err);
+          showHint(`Knot map failed: ${err.message}`, 9000);
+        } finally {
+          knotMapBusy = false;
+          scheduleRender();
+        }
+      }
+
+      knotMapBtn.addEventListener('click', createKnotMap);
 
       undoBtn.addEventListener('click', () => {
         performUndo();
@@ -1599,7 +3135,12 @@
       bindGridInput(cellSizeInput, 'cellSize', true);
 
       function isTextLikeInput(el) {
-        return el && el.tagName === 'INPUT' && (el.type === 'number' || el.type === 'text');
+        return (
+          el &&
+          (el.tagName === 'TEXTAREA' ||
+            el.tagName === 'SELECT' ||
+            (el.tagName === 'INPUT' && (el.type === 'number' || el.type === 'text' || el.type === 'url')))
+        );
       }
 
       window.addEventListener('keydown', (e) => {
@@ -1644,6 +3185,1103 @@
         if (curveState) curveState.pointerId = null;
         updateCursors();
       });
+
+      // =========================================================================
+      // Reimagine: redraw the selected crop with SD 1.5 img2img + ControlNet Tile via a local ComfyUI
+      // =========================================================================
+      // Working resolution of the longest side. SD 1.5 + ControlNet fits a 4 GB GPU at this size.
+      const REIMAGINE_LONG_SIDE = 640;
+      const comfyClientId = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random();
+      let candidates = []; // finished reimagine results for the current selection (Image or canvas)
+      // Shades found in the current selection: { hex, share, accent, on }. The user can switch off
+      // noise shades; Reimagine uses only the ones left on.
+      let selectionShades = [];
+      let selectionShadesKey = '';
+      let reimagineLabel = 'Reimagining…';
+
+      function loadComfyConfig() {
+        try {
+          const raw = localStorage.getItem(COMFY_STORAGE_KEY);
+          if (raw) {
+            const saved = JSON.parse(raw);
+            if (saved.configVersion === defaultComfyConfig.configVersion) {
+              comfyConfig = { ...defaultComfyConfig, ...saved };
+            } else {
+              // Older tuning: keep only the connection settings, take the new tuned defaults for the rest
+              comfyConfig = { ...defaultComfyConfig, url: saved.url || defaultComfyConfig.url, checkpoint: saved.checkpoint || '' };
+            }
+          }
+        } catch (err) {
+          console.warn('Could not read saved ComfyUI settings', err);
+        }
+      }
+
+      function persistComfyConfig() {
+        try {
+          localStorage.setItem(COMFY_STORAGE_KEY, JSON.stringify(comfyConfig));
+        } catch (err) {
+          console.warn('Could not save ComfyUI settings', err);
+        }
+      }
+
+      function comfyBase(url = comfyConfig.url) {
+        return String(url || '').trim().replace(/\/+$/, '');
+      }
+
+      function setComfyStatus(text, kind) {
+        comfyConnStatus.textContent = text;
+        comfyConnStatus.className = 'comfy-status' + (kind ? ' ' + kind : '');
+      }
+
+      function sleep(ms, signal) {
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(resolve, ms);
+          if (signal) {
+            signal.addEventListener(
+              'abort',
+              () => {
+                clearTimeout(timer);
+                reject(new DOMException('Cancelled', 'AbortError'));
+              },
+              { once: true }
+            );
+          }
+        });
+      }
+
+      async function comfyJson(url, options) {
+        const res = await fetch(url, options);
+        if (!res.ok) throw new Error(`ComfyUI responded ${res.status} for ${new URL(url).pathname}`);
+        return res.json();
+      }
+
+      // ComfyUI reports combo inputs either as [[...options]] or ["COMBO", { options: [...] }]
+      function comboOptions(spec) {
+        if (!Array.isArray(spec)) return [];
+        if (Array.isArray(spec[0])) return spec[0];
+        return (spec[1] && spec[1].options) || [];
+      }
+
+      async function fetchComfyModels(base, signal) {
+        const [ck, cn] = await Promise.all([
+          comfyJson(`${base}/object_info/CheckpointLoaderSimple`, { signal }),
+          comfyJson(`${base}/object_info/ControlNetLoader`, { signal }),
+        ]);
+        return {
+          checkpoints: comboOptions(ck.CheckpointLoaderSimple.input.required.ckpt_name),
+          controlnets: comboOptions(cn.ControlNetLoader.input.required.control_net_name),
+        };
+      }
+
+      // Finds the Qwen-Image-Edit model, text encoder and VAE on the server (by filename)
+      async function fetchQwenModels(base, signal) {
+        const [un, cl, va] = await Promise.all([
+          comfyJson(`${base}/object_info/UNETLoader`, { signal }),
+          comfyJson(`${base}/object_info/CLIPLoader`, { signal }),
+          comfyJson(`${base}/object_info/VAELoader`, { signal }),
+        ]);
+        const unets = comboOptions(un.UNETLoader.input.required.unet_name);
+        const clips = comboOptions(cl.CLIPLoader.input.required.clip_name);
+        const vaes = comboOptions(va.VAELoader.input.required.vae_name);
+        // Prefer the newest edit release (names sort as ..._edit_2509 < ..._edit_2511)
+        const edits = unets.filter((n) => /qwen.*image.*edit/i.test(n)).sort();
+        return {
+          unet: edits[edits.length - 1],
+          clip: clips.find((n) => /qwen.*2\.5.*vl/i.test(n)),
+          vae: vaes.find((n) => /qwen.*image.*vae/i.test(n)),
+        };
+      }
+
+      // Qwen-Image-Edit (ComfyUI API format): the crop is both the edit reference (via the vision-language
+      // text encoder) and the starting latent, so the model keeps layout while redrawing each motif cleanly.
+      function buildQwenEditWorkflow({ imageName, unet, clip, vae, seed, colorWords, motif }) {
+        const cfg = comfyConfig;
+        // The designer names the motif first ("a palmette flower in a medallion"); the model then
+        // only has to draw that object cleanly, not guess what the blurred shape was.
+        const instruction =
+          (motif ? `The image shows: ${motif}. ` : '') +
+          cfg.qwenPrompt.replace('{colors}', colorWords || 'the same colors as the original');
+        return {
+          '1': { class_type: 'UNETLoader', inputs: { unet_name: unet, weight_dtype: 'default' } },
+          '2': { class_type: 'CLIPLoader', inputs: { clip_name: clip, type: 'qwen_image', device: 'default' } },
+          '3': { class_type: 'VAELoader', inputs: { vae_name: vae } },
+          '4': { class_type: 'LoadImage', inputs: { image: imageName } },
+          '5': {
+            class_type: 'ImageScaleToTotalPixels',
+            inputs: { image: ['4', 0], upscale_method: 'lanczos', megapixels: 1, resolution_steps: 8 },
+          },
+          '6': {
+            class_type: 'TextEncodeQwenImageEditPlus',
+            inputs: { clip: ['2', 0], prompt: instruction, vae: ['3', 0], image1: ['5', 0] },
+          },
+          '7': {
+            class_type: 'TextEncodeQwenImageEditPlus',
+            inputs: { clip: ['2', 0], prompt: '', vae: ['3', 0], image1: ['5', 0] },
+          },
+          '8': { class_type: 'ModelSamplingAuraFlow', inputs: { model: ['1', 0], shift: 3 } },
+          '9': { class_type: 'CFGNorm', inputs: { model: ['8', 0], strength: 1 } },
+          '10': { class_type: 'VAEEncode', inputs: { pixels: ['5', 0], vae: ['3', 0] } },
+          '11': {
+            class_type: 'KSampler',
+            inputs: {
+              model: ['9', 0],
+              positive: ['6', 0],
+              negative: ['7', 0],
+              latent_image: ['10', 0],
+              seed,
+              steps: cfg.qwenSteps,
+              cfg: 4,
+              sampler_name: 'euler',
+              scheduler: 'simple',
+              denoise: 1,
+            },
+          },
+          '12': { class_type: 'VAEDecode', inputs: { samples: ['11', 0], vae: ['3', 0] } },
+          '13': { class_type: 'PreviewImage', inputs: { images: ['12', 0] } },
+        };
+      }
+
+      function fillComfyModal() {
+        comfyUrlInput.value = comfyConfig.url;
+        comfyPromptInput.value = comfyConfig.positivePrompt;
+        comfyNegPromptInput.value = comfyConfig.negativePrompt;
+        comfyDenoiseInput.value = String(comfyConfig.denoise);
+        comfyStepsInput.value = String(comfyConfig.steps);
+        comfyControlStrengthInput.value = String(comfyConfig.controlStrength);
+        comfyEdgeStrengthInput.value = String(comfyConfig.edgeStrength);
+        comfyCandidatesSelect.value = String(comfyConfig.candidates);
+        comfySnapCheckbox.checked = Boolean(comfyConfig.snapPalette);
+        comfyCleanSpecksCheckbox.checked = Boolean(comfyConfig.cleanSpecks);
+        comfyEngineSelect.value = comfyConfig.engine;
+        comfyGuideSelect.value = comfyConfig.guideMode;
+        comfyGuideSmoothInput.value = String(comfyConfig.guideSmooth);
+        comfyQwenPromptInput.value = comfyConfig.qwenPrompt;
+        comfySnapColorsInput.value = String(comfyConfig.snapColors);
+        comfyCustomWorkflowInput.value = comfyConfig.customWorkflowJson;
+        injectPromptCheckbox.checked = Boolean(comfyConfig.injectPromptInCustom);
+        if (comfyConfig.checkpoint && !Array.from(comfyCkptSelect.options).some((o) => o.value === comfyConfig.checkpoint)) {
+          comfyCkptSelect.add(new Option(comfyConfig.checkpoint, comfyConfig.checkpoint));
+        }
+        comfyCkptSelect.value = comfyConfig.checkpoint;
+      }
+
+      function clampNumber(raw, min, max, fallback) {
+        const n = parseFloat(raw);
+        return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+      }
+
+      function readComfyModal() {
+        return {
+          url: comfyBase(comfyUrlInput.value) || defaultComfyConfig.url,
+          checkpoint: comfyCkptSelect.value,
+          positivePrompt: comfyPromptInput.value.trim(),
+          negativePrompt: comfyNegPromptInput.value.trim(),
+          denoise: clampNumber(comfyDenoiseInput.value, 0.05, 1, defaultComfyConfig.denoise),
+          steps: Math.round(clampNumber(comfyStepsInput.value, 1, 150, defaultComfyConfig.steps)),
+          controlStrength: clampNumber(comfyControlStrengthInput.value, 0, 2, defaultComfyConfig.controlStrength),
+          edgeStrength: clampNumber(comfyEdgeStrengthInput.value, 0, 2, defaultComfyConfig.edgeStrength),
+          edgeBlur: comfyConfig.edgeBlur,
+          edgeLow: comfyConfig.edgeLow,
+          edgeHigh: comfyConfig.edgeHigh,
+          candidates: parseInt(comfyCandidatesSelect.value, 10) || 1,
+          snapPalette: comfySnapCheckbox.checked,
+          cleanSpecks: comfyCleanSpecksCheckbox.checked,
+          engine: ['trace', 'sd15', 'qwen'].includes(comfyEngineSelect.value) ? comfyEngineSelect.value : 'sd15',
+          guideMode: ['off', 'smooth', 'smooth-sym'].includes(comfyGuideSelect.value) ? comfyGuideSelect.value : 'smooth',
+          guideSmooth: Math.round(clampNumber(comfyGuideSmoothInput.value, 1, 15, defaultComfyConfig.guideSmooth)),
+          qwenPrompt: comfyQwenPromptInput.value.trim() || defaultComfyConfig.qwenPrompt,
+          qwenSteps: comfyConfig.qwenSteps,
+          configVersion: defaultComfyConfig.configVersion,
+          snapColors: Math.round(clampNumber(comfySnapColorsInput.value, 2, 24, defaultComfyConfig.snapColors)),
+          customWorkflowJson: comfyCustomWorkflowInput.value.trim(),
+          injectPromptInCustom: injectPromptCheckbox.checked,
+        };
+      }
+
+      async function testComfyConnection() {
+        const base = comfyBase(comfyUrlInput.value);
+        setComfyStatus('Connecting…');
+        try {
+          if (comfyEngineSelect.value === 'qwen') {
+            const { unet, clip, vae } = await fetchQwenModels(base);
+            const missing = [!unet && 'edit model (diffusion_models)', !clip && 'Qwen2.5-VL text encoder', !vae && 'Qwen VAE']
+              .filter(Boolean);
+            if (missing.length) setComfyStatus(`Connected, but missing: ${missing.join(', ')}. Run tools/cloud/setup-qwen-server.sh.`, 'err');
+            else setComfyStatus(`Connected · Qwen-Image-Edit: ${unet}`, 'ok');
+            return;
+          }
+          const { checkpoints, controlnets } = await fetchComfyModels(base);
+          const selected = comfyCkptSelect.value;
+          comfyCkptSelect.length = 1; // keep the "Auto-detect" option
+          for (const name of checkpoints) comfyCkptSelect.add(new Option(name, name));
+          comfyCkptSelect.value = checkpoints.includes(selected) ? selected : '';
+          const tile = controlnets.find((n) => /tile/i.test(n));
+          if (!checkpoints.length) {
+            setComfyStatus('Connected, but no checkpoints found in ComfyUI/models/checkpoints.', 'err');
+          } else if (!tile) {
+            setComfyStatus('Connected, but no ControlNet Tile model found in ComfyUI/models/controlnet.', 'err');
+          } else {
+            setComfyStatus(`Connected · ${checkpoints.length} checkpoint(s) · ControlNet: ${tile}`, 'ok');
+          }
+        } catch (err) {
+          setComfyStatus(
+            `Cannot reach ComfyUI at ${base}. Start it with tools\\start-comfyui.bat (${err.message}).`,
+            'err'
+          );
+        }
+      }
+
+      function openComfyModal() {
+        fillComfyModal();
+        comfyModalBackdrop.hidden = false;
+        testComfyConnection();
+      }
+
+      function closeComfyModal() {
+        comfyModalBackdrop.hidden = true;
+      }
+
+      comfySettingsBtn.addEventListener('click', openComfyModal);
+      closeComfyModalBtn.addEventListener('click', closeComfyModal);
+      comfyModalBackdrop.addEventListener('pointerdown', (e) => {
+        if (e.target === comfyModalBackdrop) closeComfyModal();
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !comfyModalBackdrop.hidden) closeComfyModal();
+      });
+      testComfyBtn.addEventListener('click', testComfyConnection);
+      saveComfyModalBtn.addEventListener('click', () => {
+        comfyConfig = readComfyModal();
+        persistComfyConfig();
+        closeComfyModal();
+        refreshShadeBar(); // max-shades may have changed
+      });
+      comfyWorkflowFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) comfyCustomWorkflowInput.value = (await file.text()).trim();
+        e.target.value = '';
+      });
+      clearCustomWorkflowBtn.addEventListener('click', () => {
+        comfyCustomWorkflowInput.value = '';
+      });
+
+      bboxBtn.addEventListener('click', () => {
+        bboxSelectMode = !bboxSelectMode;
+        if (bboxSelectMode && pickPaletteMode) {
+          pickPaletteMode = false;
+          refreshPalette();
+        }
+        if (bboxSelectMode) showHint('Drag on the image to select the region to reimagine', 0);
+        else showHint(DEFAULT_HINT, 0);
+        updateCursors();
+        updateActionButtons();
+        scheduleRender();
+      });
+
+      // Plain-language color names so the extracted palette can be written into the prompt
+      const COLOR_NAMES = [
+        ['white', '#f5f5f0'], ['ivory', '#f2ecd6'], ['cream', '#e6d3a8'], ['beige', '#cdb68c'], ['tan', '#b08d5f'],
+        ['gold', '#c29a34'], ['mustard yellow', '#d4a017'], ['orange', '#df7a1c'], ['terracotta', '#c0603a'],
+        ['rust', '#9c4320'], ['red', '#c0282d'], ['burgundy', '#6d1f2a'], ['pink', '#d98a9a'], ['purple', '#6a3d8f'],
+        ['brown', '#75522f'], ['dark brown', '#3a2214'], ['olive green', '#6b6a35'], ['sage green', '#8c9b78'],
+        ['green', '#2f7d3a'], ['dark green', '#1f4a2e'], ['teal', '#2a7f86'], ['blue', '#2f5fa7'],
+        ['navy blue', '#1b2a4e'], ['grey', '#8a8a8a'], ['charcoal', '#3a3a3a'], ['black', '#141210'],
+      ].map(([name, hex]) => ({
+        name,
+        lab: rgbToLab(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)),
+      }));
+
+      // Nearest plain color name for each palette entry, most common first, duplicates dropped
+      function paletteWords(palette) {
+        const words = [];
+        for (const { hex } of palette) {
+          const lab = rgbToLab(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16));
+          let best = COLOR_NAMES[0];
+          let bestD = Infinity;
+          for (const c of COLOR_NAMES) {
+            const d = Math.hypot(lab[0] - c.lab[0], lab[1] - c.lab[1], lab[2] - c.lab[2]);
+            if (d < bestD) {
+              bestD = d;
+              best = c;
+            }
+          }
+          if (!words.includes(best.name)) words.push(best.name);
+        }
+        return words.join(', ');
+      }
+
+      // Motif palette, built on the designer's rule that color is the top priority: every distinct shade
+      // must survive, even one covering a few pixels. The toolbar extractor drops clusters under 0.5% of
+      // the image, which loses exactly those accents (a red center, ivory highlight lines). Here:
+      //   main colors:   >= 0.25% of the crop and >= MAIN_DE apart (merges JPEG/fibre noise)
+      //   accent colors: >= 0.04% of the crop but clearly different (>= ACCENT_DE from everything kept)
+      // Tuned on a rug-border crop: keeps a 0.4% dark-red center and 0.15% ivory highlight lines that the
+      // toolbar extractor drops, at the cost of a few near-duplicate dark browns (the user can switch
+      // those off; a missing shade is the worse error).
+      const MOTIF_MAIN_SHARE = 0.0025;
+      const MOTIF_MAIN_DE = 12;
+      const MOTIF_ACCENT_SHARE = 0.0004;
+      const MOTIF_ACCENT_DE = 10;
+
+      function extractMotifPalette(img, maxColors) {
+        const { px, n } = samplePixelsLab(img);
+        if (n === 0) return [];
+        const res = runKMeans(px, n, Math.min(48, Math.max(24, maxColors * 3)), mulberry32(20240607));
+        const order = res.centers
+          .map((c, i) => ({ lab: c, share: res.counts[i] / n }))
+          .filter((c) => c.share > 0)
+          .sort((a, b) => b.share - a.share);
+        const de = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+        const minDE = (c, list) => list.reduce((m, o) => Math.min(m, de(c.lab, o.lab)), Infinity);
+
+        const main = [];
+        for (const c of order) {
+          if (c.share >= MOTIF_MAIN_SHARE && minDE(c, main) >= MOTIF_MAIN_DE) main.push(c);
+        }
+        const accents = [];
+        for (const c of order) {
+          if (main.includes(c) || c.share < MOTIF_ACCENT_SHARE) continue;
+          if (minDE(c, main.concat(accents)) >= MOTIF_ACCENT_DE) accents.push({ ...c, accent: true });
+        }
+        // Accents are never the ones cut when over the limit: a missing shade is worse than a merged one
+        const keepMain = main.slice(0, Math.max(1, maxColors - accents.length));
+        return keepMain
+          .concat(accents)
+          .slice(0, Math.max(maxColors, accents.length + 1))
+          .map((p) => ({ hex: labToHex(p.lab[0], p.lab[1], p.lab[2]), share: p.share, accent: Boolean(p.accent) }));
+      }
+
+      // Merges tiny same-color regions into their dominant neighbour. The model adds speckle and
+      // tiny fragments that were never in the crop; one pass over connected components removes them
+      // while keeping thin outlines (they are long, so their area is above the threshold).
+      function removeSmallRegions(canvas, minArea) {
+        const w = canvas.width;
+        const h = canvas.height;
+        const n = w * h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const image = ctx.getImageData(0, 0, w, h);
+        const d = image.data;
+        const key = new Int32Array(n);
+        for (let i = 0; i < n; i++) key[i] = (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2];
+
+        const comp = new Int32Array(n).fill(-1);
+        const stack = new Int32Array(n);
+        const small = [];
+        let compId = 0;
+        for (let start = 0; start < n; start++) {
+          if (comp[start] >= 0) continue;
+          const k = key[start];
+          let sp = 0;
+          let count = 0;
+          const members = [];
+          stack[sp++] = start;
+          comp[start] = compId;
+          while (sp > 0) {
+            const p = stack[--sp];
+            count++;
+            if (count <= minArea) members.push(p);
+            const x = p % w;
+            const y = (p - x) / w;
+            if (x > 0 && comp[p - 1] < 0 && key[p - 1] === k) { comp[p - 1] = compId; stack[sp++] = p - 1; }
+            if (x < w - 1 && comp[p + 1] < 0 && key[p + 1] === k) { comp[p + 1] = compId; stack[sp++] = p + 1; }
+            if (y > 0 && comp[p - w] < 0 && key[p - w] === k) { comp[p - w] = compId; stack[sp++] = p - w; }
+            if (y < h - 1 && comp[p + w] < 0 && key[p + w] === k) { comp[p + w] = compId; stack[sp++] = p + w; }
+          }
+          if (count < minArea) small.push({ id: compId, members });
+          compId++;
+        }
+
+        for (const { id, members } of small) {
+          const votes = new Map();
+          const vote = (q) => {
+            if (comp[q] !== id) votes.set(key[q], (votes.get(key[q]) || 0) + 1);
+          };
+          for (const p of members) {
+            const x = p % w;
+            const y = (p - x) / w;
+            if (x > 0) vote(p - 1);
+            if (x < w - 1) vote(p + 1);
+            if (y > 0) vote(p - w);
+            if (y < h - 1) vote(p + w);
+          }
+          let best = -1;
+          let bestCount = 0;
+          for (const [k, c] of votes) {
+            if (c > bestCount) {
+              bestCount = c;
+              best = k;
+            }
+          }
+          if (best >= 0) for (const p of members) key[p] = best;
+        }
+
+        for (let i = 0; i < n; i++) {
+          d[i * 4] = (key[i] >> 16) & 255;
+          d[i * 4 + 1] = (key[i] >> 8) & 255;
+          d[i * 4 + 2] = key[i] & 255;
+        }
+        ctx.putImageData(image, 0, 0);
+      }
+
+      // Trace & smooth: flatten the crop to its palette, then smooth every color region's boundary
+      // (blur each region's mask, each pixel takes the region with the strongest blurred value).
+      // Blobby, fibre-ragged edges become smooth curves while every motif stays where it is.
+      // `symmetric` also averages each region with its left-right mirror (rug motifs are mirror-
+      // symmetric; assumes the crop is centred on the motif's axis).
+      async function buildSmoothGuide(img, palette, sigma, symmetric) {
+        const flat = await buildFlattenedImage(img, palette);
+        const W = flat.width * 2; // work at 2x so curves have room to be smooth
+        const H = flat.height * 2;
+        const base = document.createElement('canvas');
+        base.width = W;
+        base.height = H;
+        const bctx = base.getContext('2d', { willReadFrequently: true });
+        bctx.imageSmoothingEnabled = false;
+        bctx.drawImage(flat, 0, 0, W, H);
+        const src = bctx.getImageData(0, 0, W, H);
+        const d = src.data;
+        const n = W * H;
+
+        const palRgb = palette.map(({ hex }) => [
+          parseInt(hex.slice(1, 3), 16),
+          parseInt(hex.slice(3, 5), 16),
+          parseInt(hex.slice(5, 7), 16),
+        ]);
+        const index = new Map(palRgb.map(([r, g, b], i) => [(r << 16) | (g << 8) | b, i]));
+        const label = new Uint8Array(n);
+        for (let i = 0; i < n; i++) label[i] = index.get((d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2]) ?? 0;
+
+        const mask = document.createElement('canvas');
+        mask.width = W;
+        mask.height = H;
+        const mctx = mask.getContext('2d');
+        const blurred = document.createElement('canvas');
+        blurred.width = W;
+        blurred.height = H;
+        const blctx = blurred.getContext('2d', { willReadFrequently: true });
+        const best = new Float32Array(n).fill(-1);
+        const bestLabel = new Uint8Array(n);
+        const m = mctx.createImageData(W, H);
+
+        for (let k = 0; k < palRgb.length; k++) {
+          for (let i = 0; i < n; i++) m.data[i * 4 + 3] = label[i] === k ? 255 : 0;
+          mctx.putImageData(m, 0, 0);
+          blctx.clearRect(0, 0, W, H);
+          blctx.filter = `blur(${sigma}px)`;
+          blctx.drawImage(mask, 0, 0);
+          blctx.filter = 'none';
+          const a = blctx.getImageData(0, 0, W, H).data;
+          for (let y = 0; y < H; y++) {
+            for (let x = 0; x < W; x++) {
+              const i = y * W + x;
+              let v = a[i * 4 + 3];
+              if (symmetric) v += a[(y * W + (W - 1 - x)) * 4 + 3];
+              if (v > best[i]) {
+                best[i] = v;
+                bestLabel[i] = k;
+              }
+            }
+          }
+        }
+
+        const out = bctx.createImageData(W, H);
+        for (let i = 0; i < n; i++) {
+          const c = palRgb[bestLabel[i]];
+          out.data[i * 4] = c[0];
+          out.data[i * 4 + 1] = c[1];
+          out.data[i * 4 + 2] = c[2];
+          out.data[i * 4 + 3] = 255;
+        }
+        bctx.putImageData(out, 0, 0);
+        base.naturalWidth = W;
+        base.naturalHeight = H;
+        if (comfyConfig.cleanSpecks) removeSmallRegions(base, Math.max(8, Math.round(W * H * 0.00012)));
+        // Smoothing and speck cleanup erase small or thin regions; bring back any shade they wiped out.
+        // Restore from a lightly despeckled copy of the flat crop: coherent accents (a red center, a
+        // highlight line) come back, isolated fibre-noise pixels do not.
+        const shadeSrc = document.createElement('canvas');
+        shadeSrc.width = flat.width;
+        shadeSrc.height = flat.height;
+        shadeSrc.getContext('2d').drawImage(flat, 0, 0);
+        removeSmallRegions(shadeSrc, 6);
+        ensureShades(base, shadeSrc, palette, symmetric ? 0.25 : 0.5, symmetric);
+        return base;
+      }
+
+      // Shade guarantee (the designer's top priority: every shade of the source must be in the result).
+      // `out` and `ref` are both palette-exact canvases (any sizes). Any palette color whose share of
+      // `out` fell below `keepRatio` of its share in `ref` is restamped from `ref` at the matching
+      // position: position and outline accuracy are low priority, a missing shade is not acceptable.
+      // Returns { coverage (0..1, before restoring), restored: [hex] }.
+      function ensureShades(out, ref, palette, keepRatio = 0.5, mirror = false) {
+        const keyOf = (hex) => (parseInt(hex.slice(1, 3), 16) << 16) | (parseInt(hex.slice(3, 5), 16) << 8) | parseInt(hex.slice(5, 7), 16);
+        const keys = palette.map((p) => keyOf(p.hex));
+        const ow = out.width;
+        const oh = out.height;
+        const rw = ref.width;
+        const rh = ref.height;
+        const octx = out.getContext('2d', { willReadFrequently: true });
+        const oimg = octx.getImageData(0, 0, ow, oh);
+        const od = oimg.data;
+        const rd = ref.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, rw, rh).data;
+        const count = (data, len) => {
+          const m = new Map();
+          for (let i = 0; i < len; i++) {
+            const k = (data[i * 4] << 16) | (data[i * 4 + 1] << 8) | data[i * 4 + 2];
+            m.set(k, (m.get(k) || 0) + 1);
+          }
+          return m;
+        };
+        const oc = count(od, ow * oh);
+        const rc = count(rd, rw * rh);
+
+        const missing = new Set();
+        let coverSum = 0;
+        let coverN = 0;
+        for (const k of keys) {
+          const refShare = (rc.get(k) || 0) / (rw * rh);
+          if (refShare === 0) continue;
+          const outShare = (oc.get(k) || 0) / (ow * oh);
+          coverSum += Math.min(1, outShare / refShare);
+          coverN++;
+          if (outShare < refShare * keepRatio) missing.add(k);
+        }
+        if (missing.size) {
+          for (let y = 0; y < oh; y++) {
+            const ry = Math.min(rh - 1, Math.floor(((y + 0.5) * rh) / oh));
+            for (let x = 0; x < ow; x++) {
+              const rx = Math.min(rw - 1, Math.floor(((x + 0.5) * rw) / ow));
+              const ri = (ry * rw + rx) * 4;
+              const k = (rd[ri] << 16) | (rd[ri + 1] << 8) | rd[ri + 2];
+              if (!missing.has(k)) continue;
+              // `mirror` stamps the left-right twin too, so a symmetric result stays symmetric
+              for (const ox of mirror ? [x, ow - 1 - x] : [x]) {
+                const oi = (y * ow + ox) * 4;
+                od[oi] = rd[ri];
+                od[oi + 1] = rd[ri + 1];
+                od[oi + 2] = rd[ri + 2];
+              }
+            }
+          }
+          octx.putImageData(oimg, 0, 0);
+        }
+        const hex = (k) => '#' + k.toString(16).padStart(6, '0');
+        return { coverage: coverN ? coverSum / coverN : 1, restored: [...missing].map(hex) };
+      }
+
+      function canvasToBlob(canvas) {
+        return new Promise((resolve, reject) =>
+          canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not encode the guide'))), 'image/png')
+        );
+      }
+
+      function workingSize(w, h) {
+        const s = REIMAGINE_LONG_SIDE / Math.max(w, h);
+        const snap = (v) => Math.max(64, Math.round((v * s) / 8) * 8);
+        return { width: snap(w), height: snap(h) };
+      }
+
+      function cropToBlob(img, box) {
+        const c = document.createElement('canvas');
+        c.width = box.w;
+        c.height = box.h;
+        c.getContext('2d').drawImage(img, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
+        return new Promise((resolve, reject) =>
+          c.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not encode the crop'))), 'image/png')
+        );
+      }
+
+      // Built-in workflow (ComfyUI API format):
+      //   crop -> upscale to working size -> VAE encode (img2img start)
+      //   crop -> ControlNet Tile (locks layout + colors)
+      //   crop -> blur -> Canny -> ControlNet Canny (locks outlines; optional, lets denoise go higher)
+      //   -> KSampler @ denoise -> decode -> preview
+      function buildReimagineWorkflow({ imageName, width, height, ckpt, controlnet, edgeNet, seed, colorWords, motif }) {
+        const cfg = comfyConfig;
+        // The prompt only biases the model; the hard guarantee is the palette snap applied afterwards.
+        // The motif name goes first: SD 1.5 weights the start of the prompt most.
+        const positive =
+          (motif ? `${motif}, ` : '') +
+          (colorWords ? `${cfg.positivePrompt}, only these flat colors: ${colorWords}` : cfg.positivePrompt);
+        const negative = colorWords ? `${cfg.negativePrompt}, any other colors` : cfg.negativePrompt;
+        const wf = {
+          '1': { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: ckpt } },
+          '2': { class_type: 'LoadImage', inputs: { image: imageName } },
+          '3': {
+            class_type: 'ImageScale',
+            inputs: { image: ['2', 0], upscale_method: 'lanczos', width, height, crop: 'disabled' },
+          },
+          '4': { class_type: 'CLIPTextEncode', inputs: { text: positive, clip: ['1', 1] } },
+          '5': { class_type: 'CLIPTextEncode', inputs: { text: negative, clip: ['1', 1] } },
+          '6': { class_type: 'ControlNetLoader', inputs: { control_net_name: controlnet } },
+          '7': {
+            class_type: 'ControlNetApplyAdvanced',
+            inputs: {
+              positive: ['4', 0],
+              negative: ['5', 0],
+              control_net: ['6', 0],
+              image: ['3', 0],
+              strength: cfg.controlStrength,
+              start_percent: 0,
+              end_percent: 1,
+              vae: ['1', 2],
+            },
+          },
+          '8': { class_type: 'VAEEncode', inputs: { pixels: ['3', 0], vae: ['1', 2] } },
+          '9': {
+            class_type: 'KSampler',
+            inputs: {
+              model: ['1', 0],
+              positive: ['7', 0], // rewired below when the edge ControlNet is enabled
+              negative: ['7', 1],
+              latent_image: ['8', 0],
+              seed,
+              steps: cfg.steps,
+              cfg: 7,
+              sampler_name: 'dpmpp_2m',
+              scheduler: 'karras',
+              denoise: cfg.denoise,
+            },
+          },
+          '10': { class_type: 'VAEDecode', inputs: { samples: ['9', 0], vae: ['1', 2] } },
+          '11': { class_type: 'PreviewImage', inputs: { images: ['10', 0] } },
+        };
+
+        if (edgeNet && cfg.edgeStrength > 0) {
+          // Blur first so fabric fibres don't become edges; thresholds are low because the crops are soft
+          wf['12'] = { class_type: 'ImageBlur', inputs: { image: ['3', 0], blur_radius: cfg.edgeBlur, sigma: cfg.edgeBlur } };
+          wf['13'] = {
+            class_type: 'Canny',
+            inputs: { image: ['12', 0], low_threshold: cfg.edgeLow, high_threshold: cfg.edgeHigh },
+          };
+          wf['14'] = { class_type: 'ControlNetLoader', inputs: { control_net_name: edgeNet } };
+          wf['15'] = {
+            class_type: 'ControlNetApplyAdvanced',
+            inputs: {
+              positive: ['7', 0],
+              negative: ['7', 1],
+              control_net: ['14', 0],
+              image: ['13', 0],
+              strength: cfg.edgeStrength,
+              start_percent: 0,
+              end_percent: 1,
+              vae: ['1', 2],
+            },
+          };
+          wf['9'].inputs.positive = ['15', 0];
+          wf['9'].inputs.negative = ['15', 1];
+          if (cfg.debugEdges) wf['16'] = { class_type: 'PreviewImage', inputs: { images: ['13', 0] } };
+        }
+        return wf;
+      }
+
+      function findTextNode(workflow, ref, key) {
+        let cur = ref;
+        for (let i = 0; i < 6 && Array.isArray(cur); i++) {
+          const node = workflow[cur[0]];
+          if (!node) return null;
+          if (node.class_type === 'CLIPTextEncode') return node;
+          cur = node.inputs && node.inputs[key];
+        }
+        return null;
+      }
+
+      function prepareCustomWorkflow(json, imageName, seed) {
+        let workflow;
+        try {
+          workflow = JSON.parse(json);
+        } catch (err) {
+          throw new Error('Custom workflow is not valid JSON');
+        }
+        if (workflow && (workflow.nodes || workflow.links)) {
+          throw new Error("Custom workflow is in UI format — export it with 'Save (API Format)'");
+        }
+        const nodes = Object.values(workflow);
+        const loader = nodes.find((n) => n && n.class_type === 'LoadImage');
+        if (!loader) throw new Error('Custom workflow needs a LoadImage node to receive the crop');
+        loader.inputs.image = imageName;
+        for (const n of nodes) {
+          if (!n || !n.inputs) continue;
+          if (n.class_type === 'KSampler' && 'seed' in n.inputs) n.inputs.seed = seed;
+          if (n.class_type === 'KSamplerAdvanced' && 'noise_seed' in n.inputs) n.inputs.noise_seed = seed;
+          if (n.class_type === 'KSampler' && comfyConfig.injectPromptInCustom) {
+            const pos = findTextNode(workflow, n.inputs.positive, 'positive');
+            const neg = findTextNode(workflow, n.inputs.negative, 'negative');
+            if (pos) pos.inputs.text = comfyConfig.positivePrompt;
+            if (neg) neg.inputs.text = comfyConfig.negativePrompt;
+          }
+        }
+        return workflow;
+      }
+
+      function describeComfyFailure(bodyText) {
+        try {
+          const data = JSON.parse(bodyText);
+          const parts = [];
+          if (data.error && data.error.message) parts.push(data.error.message);
+          if (data.node_errors) {
+            for (const info of Object.values(data.node_errors)) {
+              for (const e of info.errors || []) parts.push(`${info.class_type}: ${e.message}${e.details ? ' (' + e.details + ')' : ''}`);
+            }
+          }
+          if (parts.length) return parts.join('; ');
+        } catch (_) {
+          /* fall through to raw text */
+        }
+        return bodyText.slice(0, 300) || 'ComfyUI rejected the workflow';
+      }
+
+      async function waitForComfyImage(base, promptId, signal) {
+        for (;;) {
+          const hist = await comfyJson(`${base}/history/${encodeURIComponent(promptId)}`, { signal });
+          const entry = hist[promptId];
+          if (entry) {
+            const status = entry.status || {};
+            if (status.status_str === 'error') {
+              const msg = (status.messages || []).find((m) => m[0] === 'execution_error');
+              const detail = msg && msg[1] ? `${msg[1].node_type || 'node'}: ${msg[1].exception_message || 'failed'}` : 'execution failed';
+              throw new Error(`ComfyUI error — ${detail}`.trim());
+            }
+            for (const out of Object.values(entry.outputs || {})) {
+              if (out.images && out.images.length) return out.images[0];
+            }
+            if (status.completed) throw new Error('Workflow finished without producing an image');
+          }
+          await sleep(700, signal);
+        }
+      }
+
+      function loadImageFromBlob(blob) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            resolve(img);
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('Could not decode the generated image'));
+          };
+          img.src = url;
+        });
+      }
+
+      function openProgressSocket(base) {
+        try {
+          const ws = new WebSocket(`${base.replace(/^http/i, 'ws')}/ws?clientId=${encodeURIComponent(comfyClientId)}`);
+          ws.onmessage = (ev) => {
+            if (typeof ev.data !== 'string') return;
+            let msg;
+            try {
+              msg = JSON.parse(ev.data);
+            } catch (_) {
+              return;
+            }
+            if (msg.type === 'progress' && msg.data && msg.data.max > 0) {
+              if (comfyActivePromptId && msg.data.prompt_id && msg.data.prompt_id !== comfyActivePromptId) return;
+              flattenBtn.textContent = `${reimagineLabel.replace(/…$/, '')} ${Math.round((msg.data.value / msg.data.max) * 100)}%`;
+            }
+          };
+          return ws;
+        } catch (_) {
+          return null; // progress is cosmetic; polling still finishes the job
+        }
+      }
+
+      // Queue one workflow, wait for it, download the image and (optionally) snap it to the crop palette.
+      // `ref` (palette-exact guide) is the shade reference: any shade the model dropped is restored from it.
+      async function generateCandidate(base, workflow, signal, palette, ref) {
+        const queued = await fetch(`${base}/prompt`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: workflow, client_id: comfyClientId }),
+          signal,
+        });
+        if (!queued.ok) throw new Error(describeComfyFailure(await queued.text()));
+        comfyActivePromptId = (await queued.json()).prompt_id;
+
+        const out = await waitForComfyImage(base, comfyActivePromptId, signal);
+        const params = new URLSearchParams({
+          filename: out.filename,
+          subfolder: out.subfolder || '',
+          type: out.type || 'temp',
+        });
+        const res = await fetch(`${base}/view?${params}`, { signal });
+        if (!res.ok) throw new Error(`Could not download the result (${res.status})`);
+        const img = await loadImageFromBlob(await res.blob());
+        if (!palette || !palette.length) return img;
+        const snapped = await buildFlattenedImage(img, palette);
+        if (comfyConfig.cleanSpecks) {
+          removeSmallRegions(snapped, Math.max(8, Math.round(snapped.width * snapped.height * 0.00012)));
+        }
+        if (ref) {
+          const { coverage, restored } = ensureShades(snapped, ref, palette);
+          snapped.shadeCoverage = coverage;
+          snapped.restoredShades = restored;
+        }
+        return snapped;
+      }
+
+      function renderCandidateBar() {
+        candidateBar.textContent = '';
+        candidateBar.hidden = candidates.length === 0;
+        candidates.forEach((img, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'candidate-thumb' + (img === reimaginedImage ? ' active' : '');
+          btn.title =
+            `Candidate ${i + 1} of ${candidates.length}` +
+            (img.shadeCoverage !== undefined ? ` · shade coverage ${Math.round(img.shadeCoverage * 100)}%` : '') +
+            (img.restoredShades && img.restoredShades.length
+              ? ` · ${img.restoredShades.length} shade(s) restored from the trace: ${img.restoredShades.join(' ')}`
+              : '');
+          const thumb = document.createElement('canvas');
+          const s = 56 / img.naturalHeight;
+          thumb.width = Math.max(1, Math.round(img.naturalWidth * s));
+          thumb.height = 56;
+          thumb.getContext('2d').drawImage(img, 0, 0, thumb.width, thumb.height);
+          btn.appendChild(thumb);
+          btn.addEventListener('click', () => {
+            reimaginedImage = img;
+            setImageSource('reimagined');
+            renderCandidateBar();
+          });
+          candidateBar.appendChild(btn);
+        });
+      }
+
+      // Colors the user picked by hand ("Pick colors") are an explicit choice and win over auto-detection
+      function shadeKeyFor(box) {
+        if (!box) return '';
+        const picked = customPalette ? 'picked:' + customPalette.map((c) => c.hex).join(',') : 'auto';
+        return `${activeImageSource}:${box.x},${box.y},${box.w},${box.h}:${comfyConfig.snapColors}:${picked}`;
+      }
+
+      // Extracts every distinct shade in the selected box and shows them as switchable chips
+      function refreshShadeBar() {
+        const box = imageBBox;
+        const valid = Boolean(refImage && box && box.w >= 4 && box.h >= 4 && bboxSource === activeImageSource);
+        if (!valid) {
+          // Hide only: switching to the Reimagined view and back keeps the user's on/off choices
+          shadeBar.hidden = true;
+          if (!box) {
+            selectionShades = [];
+            selectionShadesKey = '';
+          }
+          return;
+        }
+        const key = shadeKeyFor(box);
+        if (key !== selectionShadesKey && customPalette && customPalette.length) {
+          selectionShades = customPalette.map((p) => ({ hex: p.hex, share: p.share || 0, accent: false, on: true, picked: true }));
+          selectionShadesKey = key;
+        } else if (key !== selectionShadesKey) {
+          const c = document.createElement('canvas');
+          c.width = box.w;
+          c.height = box.h;
+          c.getContext('2d').drawImage(refImage, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
+          c.naturalWidth = box.w;
+          c.naturalHeight = box.h;
+          selectionShades = extractMotifPalette(c, comfyConfig.snapColors).map((p) => ({ ...p, on: true }));
+          selectionShadesKey = key;
+        }
+        renderShadeChips();
+      }
+
+      function renderShadeChips() {
+        shadeChips.textContent = '';
+        const on = selectionShades.filter((s) => s.on).length;
+        const picked = selectionShades.some((s) => s.picked);
+        shadeBarLabel.textContent = `${picked ? 'Picked colors' : 'Shades'} ${on}/${selectionShades.length}`;
+        shadeBar.hidden = selectionShades.length === 0;
+        for (const s of selectionShades) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'shade-chip' + (s.accent ? ' accent' : '') + (s.on ? '' : ' off');
+          chip.style.background = s.hex;
+          chip.title =
+            (s.picked ? `${s.hex} · picked by you` : `${s.hex} · ${(s.share * 100).toFixed(2)}% of selection`) +
+            (s.accent ? ' · small accent shade' : '') +
+            (s.on ? ' · click to exclude' : ' · excluded, click to include');
+          chip.addEventListener('click', () => {
+            s.on = !s.on;
+            renderShadeChips();
+          });
+          shadeChips.appendChild(chip);
+        }
+      }
+
+      // The palette Reimagine uses: the shade bar's enabled shades when they belong to this selection
+      function selectedShades(cropImg) {
+        if (selectionShadesKey && selectionShadesKey === shadeKeyFor(imageBBox)) {
+          return selectionShades.filter((s) => s.on).map(({ hex, share }) => ({ hex, share }));
+        }
+        return extractMotifPalette(cropImg, comfyConfig.snapColors);
+      }
+
+      async function reimagineSelection() {
+        if (comfyRunning || !refImage || !imageBBox || bboxSource !== activeImageSource) return;
+        const box = { ...imageBBox };
+        const srcImg = refImage;
+        const base = comfyBase();
+        const idleLabel = flattenBtn.textContent;
+
+        comfyRunning = true;
+        comfyAbortController = new AbortController();
+        const { signal } = comfyAbortController;
+        flattenBtn.textContent = 'Reimagining…';
+        updateActionButtons();
+        const ws = comfyConfig.engine === 'trace' ? null : openProgressSocket(base);
+
+        try {
+          const baseSeed = Math.floor(Math.random() * 4294967295);
+          const cropBlob = await cropToBlob(srcImg, box);
+          const traceOnly = comfyConfig.engine === 'trace';
+          const useGuide = traceOnly || comfyConfig.guideMode !== 'off';
+
+          // The designer's palette: every shade found in the selection, minus any the user switched off
+          // in the shade bar. Color is the top priority, so the result may only use these.
+          const cropImg = await loadImageFromBlob(cropBlob);
+          const cropPalette = selectedShades(cropImg);
+          if (!cropPalette.length) throw new Error('All shades are switched off — click some swatches back on');
+          const palette = comfyConfig.snapPalette ? cropPalette : null;
+          const motif = motifInput.value.trim();
+
+          let inputBlob = cropBlob;
+          let shadeRef = null;
+          if (useGuide) {
+            showHint('Tracing and smoothing the crop…', 0);
+            const guide = await buildSmoothGuide(
+              cropImg,
+              cropPalette,
+              comfyConfig.guideSmooth,
+              comfyConfig.guideMode === 'smooth-sym'
+            );
+            shadeRef = guide;
+            if (traceOnly) {
+              candidates = [guide];
+              reimaginedImage = guide;
+              setImageSource('reimagined');
+              renderCandidateBar();
+              showHint(`Traced and smoothed ${box.w} × ${box.h} px crop (no AI)`);
+              return;
+            }
+            inputBlob = await canvasToBlob(guide);
+          } else {
+            shadeRef = await buildFlattenedImage(cropImg, cropPalette);
+          }
+
+          showHint('Uploading to ComfyUI…', 0);
+          const form = new FormData();
+          form.append('image', inputBlob, `rug-crop-${Date.now()}.png`);
+          form.append('type', 'input');
+          form.append('overwrite', 'true');
+          const uploaded = await comfyJson(`${base}/upload/image`, { method: 'POST', body: form, signal });
+          const imageName = uploaded.subfolder ? `${uploaded.subfolder}/${uploaded.name}` : uploaded.name;
+
+          let makeWorkflow;
+          if (comfyConfig.customWorkflowJson) {
+            makeWorkflow = (seed) => prepareCustomWorkflow(comfyConfig.customWorkflowJson, imageName, seed);
+          } else if (comfyConfig.engine === 'qwen') {
+            const { unet, clip, vae } = await fetchQwenModels(base, signal);
+            if (!unet || !clip || !vae) {
+              throw new Error(
+                `Qwen-Image-Edit models not found at ${base}. This engine needs the cloud GPU server ` +
+                '(tools/cloud/README.md) reached through an SSH tunnel; otherwise switch Engine to ' +
+                '"Trace & smooth only" or "SD 1.5" in ComfyUI settings.'
+              );
+            }
+            const colorWords = palette && palette.length ? paletteWords(palette) : '';
+            makeWorkflow = (seed) => buildQwenEditWorkflow({ imageName, unet, clip, vae, seed, colorWords, motif });
+          } else {
+            const { checkpoints, controlnets } = await fetchComfyModels(base, signal);
+            const ckpt = checkpoints.includes(comfyConfig.checkpoint) ? comfyConfig.checkpoint : checkpoints[0];
+            const controlnet = controlnets.find((n) => /tile/i.test(n));
+            const edgeNet = controlnets.find((n) => /canny/i.test(n));
+            if (!ckpt) throw new Error('No checkpoint found — run tools\\setup-comfyui.ps1');
+            if (!controlnet) throw new Error('No ControlNet Tile model found — run tools\\setup-comfyui.ps1');
+            if (comfyConfig.edgeStrength > 0 && !edgeNet) {
+              throw new Error('Outline lock is on but no Canny ControlNet was found — run tools\\setup-comfyui.ps1');
+            }
+            const { width, height } = workingSize(box.w, box.h);
+            const colorWords = palette && palette.length ? paletteWords(palette) : '';
+            makeWorkflow = (seed) =>
+              buildReimagineWorkflow({ imageName, width, height, ckpt, controlnet, edgeNet, seed, colorWords, motif });
+          }
+
+          candidates = [];
+          renderCandidateBar();
+          const total = comfyConfig.candidates;
+          for (let i = 0; i < total; i++) {
+            reimagineLabel = total > 1 ? `Reimagining ${i + 1}/${total}…` : 'Reimagining…';
+            flattenBtn.textContent = reimagineLabel;
+            showHint(
+              i === 0
+                ? 'Reimagining… the first run loads the models and can take a minute'
+                : `Reimagining candidate ${i + 1} of ${total}…`,
+              0
+            );
+            const result = await generateCandidate(base, makeWorkflow(baseSeed + i * 7919), signal, palette, shadeRef);
+            candidates.push(result);
+            reimaginedImage = result;
+            setImageSource('reimagined');
+            renderCandidateBar();
+          }
+          // Best shade coverage first (what the model kept on its own, before restoration)
+          candidates.sort((a, b) => (b.shadeCoverage ?? 0) - (a.shadeCoverage ?? 0));
+          reimaginedImage = candidates[0];
+          setImageSource('reimagined');
+          renderCandidateBar();
+          const shown = reimaginedImage;
+          const restoredNote =
+            shown.restoredShades && shown.restoredShades.length
+              ? ` · ${shown.restoredShades.length} dropped shade(s) restored from the trace`
+              : '';
+          showHint(
+            `Reimagined ${box.w} × ${box.h} px crop at ${shown.naturalWidth} × ${shown.naturalHeight}` +
+              (total > 1 ? ` · ${total} candidates, best shade coverage first` : '') +
+              restoredNote,
+            6000
+          );
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            showHint(candidates.length ? `Cancelled — kept ${candidates.length} finished candidate(s)` : 'Reimagine cancelled');
+          } else if (err instanceof TypeError) {
+            showHint(`Cannot reach ComfyUI at ${base} — start it with tools\\start-comfyui.bat`, 9000);
+          } else {
+            console.error(err);
+            showHint(`Reimagine failed: ${err.message}`, 9000);
+          }
+        } finally {
+          if (ws) ws.close();
+          comfyRunning = false;
+          comfyAbortController = null;
+          comfyActivePromptId = null;
+          flattenBtn.textContent = idleLabel;
+          updateActionButtons();
+        }
+      }
+
+      flattenBtn.addEventListener('click', reimagineSelection);
+      cancelComfyBtn.addEventListener('click', async () => {
+        const base = comfyBase();
+        const promptId = comfyActivePromptId;
+        if (comfyAbortController) comfyAbortController.abort();
+        try {
+          await fetch(`${base}/interrupt`, { method: 'POST' });
+          if (promptId) {
+            await fetch(`${base}/queue`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ delete: [promptId] }),
+            });
+          }
+        } catch (_) {
+          /* server unreachable: nothing left to cancel */
+        }
+      });
+
+      loadComfyConfig();
 
       // =========================================================================
       // Initialization
