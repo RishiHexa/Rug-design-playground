@@ -3,6 +3,8 @@
 Qwen-Image-Edit redraws each blurry shape as the motif it represents (flower, leaf, medallion)
 while keeping layout and colors. It needs far more VRAM than a laptop has, so it runs on a rented GPU.
 
+For a free option, run it on Kaggle's free T4 instead: see [tools/kaggle/README.md](../kaggle/README.md).
+
 ## 1. Rent a server
 - GPU: 24 GB VRAM minimum (RTX 4090, L4, A5000); 48 GB (A6000, L40S) is faster and more comfortable.
 - Disk: 60 GB or more. OS: Ubuntu with an NVIDIA driver (most providers' PyTorch images work).

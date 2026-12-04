@@ -854,6 +854,7 @@
           </div>
           <div class="field-note">
             Start the local server with <code>tools\start-comfyui.bat</code> (it passes <code>--enable-cors-header "*"</code> so the browser can upload crops and fetch results). Install first with <code>tools\setup-comfyui.ps1</code>.
+            For the Qwen engine on a free Kaggle GPU, paste the link the notebook prints (<code>tools/kaggle/README.md</code>).
           </div>
         </div>
 
@@ -864,7 +865,7 @@
           <select id="comfyEngineSelect">
             <option value="trace">Trace &amp; smooth only (no AI, instant, most faithful)</option>
             <option value="sd15">SD 1.5 + ControlNet (local, follows outlines exactly)</option>
-            <option value="qwen">Qwen-Image-Edit (cloud GPU, redraws shapes as real motifs)</option>
+            <option value="qwen">Qwen-Image-Edit (free Kaggle GPU or rented GPU, redraws shapes as real motifs)</option>
           </select>
         </div>
 
@@ -1076,7 +1077,7 @@
       const COMFY_STORAGE_KEY = 'rugTracer.comfyConfig';
       const defaultComfyConfig = {
         configVersion: 5, // bump when tuned defaults change so stale saved prompts/strengths are not reused
-        engine: 'sd15', // 'sd15' (local) | 'qwen' (cloud GPU via SSH tunnel)
+        engine: 'sd15', // 'sd15' (local) | 'qwen' (free Kaggle GPU via tunnel link, or rented GPU via SSH tunnel)
         qwenPrompt:
           'Redraw this rug design as a clean flat vector illustration. Keep the same motifs, layout, symmetry and proportions. ' +
           'Interpret each blurry shape as the motif it represents (flower, leaf, circular medallion, vine, rosette) and draw it ' +
@@ -3228,6 +3229,13 @@
         return String(url || '').trim().replace(/\/+$/, '');
       }
 
+      // What to do when the server does not answer, per engine
+      function comfyStartHint(engine) {
+        return engine === 'qwen'
+          ? 'Is the Kaggle notebook still running? Its link changes every session: paste the new one, secret part included (tools/kaggle/README.md).'
+          : 'Start it with tools\\start-comfyui.bat';
+      }
+
       function setComfyStatus(text, kind) {
         comfyConnStatus.textContent = text;
         comfyConnStatus.className = 'comfy-status' + (kind ? ' ' + kind : '');
@@ -3273,20 +3281,48 @@
         };
       }
 
-      // Finds the Qwen-Image-Edit model, text encoder and VAE on the server (by filename)
+      // Finds the Qwen-Image-Edit model, text encoder and VAE on the server (by filename). The model is either
+      // the full safetensors file (rented 24 GB+ GPU) or a GGUF quant loaded through ComfyUI-GGUF (free Kaggle
+      // T4, tools/kaggle). A Lightning LoRA for the same release, if installed, cuts sampling to 4-8 steps.
       async function fetchQwenModels(base, signal) {
-        const [un, cl, va] = await Promise.all([
+        const [un, gg, cl, va, lo] = await Promise.all([
           comfyJson(`${base}/object_info/UNETLoader`, { signal }),
+          comfyJson(`${base}/object_info/UnetLoaderGGUF`, { signal }), // {} when ComfyUI-GGUF is not installed
           comfyJson(`${base}/object_info/CLIPLoader`, { signal }),
           comfyJson(`${base}/object_info/VAELoader`, { signal }),
+          comfyJson(`${base}/object_info/LoraLoaderModelOnly`, { signal }),
         ]);
-        const unets = comboOptions(un.UNETLoader.input.required.unet_name);
+        const isEdit = (n) => /qwen.*image.*edit/i.test(n);
+        // Prefer the newest edit release (names sort as ..._edit_2509 < ..._edit_2511)
+        const newest = (names) => names.filter(isEdit).sort().pop();
+        const full = newest(comboOptions(un.UNETLoader.input.required.unet_name));
+        const quant = gg.UnetLoaderGGUF
+          ? newest(comboOptions(gg.UnetLoaderGGUF.input.required.unet_name).filter((n) => /\.gguf$/i.test(n)))
+          : undefined;
+        const unet = full || quant;
         const clips = comboOptions(cl.CLIPLoader.input.required.clip_name);
         const vaes = comboOptions(va.VAELoader.input.required.vae_name);
-        // Prefer the newest edit release (names sort as ..._edit_2509 < ..._edit_2511)
-        const edits = unets.filter((n) => /qwen.*image.*edit/i.test(n)).sort();
+
+        // A Lightning LoRA only works with the edit release it was distilled from (2509 vs 2511)
+        const release = (n) => ((n || '').match(/edit[\s_-]*(\d{4})/i) || [])[1];
+        const stepsIn = (n) => parseInt(((n || '').match(/(\d+)[\s_-]*steps?/i) || [])[1], 10) || 0;
+        let lora;
+        let fastSteps = 0;
+        if (unet && /lightning/i.test(unet)) {
+          fastSteps = stepsIn(unet) || 8; // Lightning already merged into the model file
+        } else if (unet && lo.LoraLoaderModelOnly) {
+          const loras = comboOptions(lo.LoraLoaderModelOnly.input.required.lora_name).filter(
+            (n) => isEdit(n) && /lightning/i.test(n) && release(n) === release(unet)
+          );
+          // 8-step is noticeably cleaner than 4-step for about twice the time
+          lora = loras.sort((a, b) => stepsIn(b) - stepsIn(a))[0];
+          fastSteps = lora ? stepsIn(lora) || 8 : 0;
+        }
         return {
-          unet: edits[edits.length - 1],
+          unet,
+          gguf: !full && Boolean(quant),
+          lora,
+          fastSteps,
           clip: clips.find((n) => /qwen.*2\.5.*vl/i.test(n)),
           vae: vaes.find((n) => /qwen.*image.*vae/i.test(n)),
         };
@@ -3294,15 +3330,18 @@
 
       // Qwen-Image-Edit (ComfyUI API format): the crop is both the edit reference (via the vision-language
       // text encoder) and the starting latent, so the model keeps layout while redrawing each motif cleanly.
-      function buildQwenEditWorkflow({ imageName, unet, clip, vae, seed, colorWords, motif }) {
+      function buildQwenEditWorkflow({ imageName, models, seed, colorWords, motif }) {
         const cfg = comfyConfig;
+        const { unet, gguf, lora, fastSteps, clip, vae } = models;
         // The designer names the motif first ("a palmette flower in a medallion"); the model then
         // only has to draw that object cleanly, not guess what the blurred shape was.
         const instruction =
           (motif ? `The image shows: ${motif}. ` : '') +
           cfg.qwenPrompt.replace('{colors}', colorWords || 'the same colors as the original');
-        return {
-          '1': { class_type: 'UNETLoader', inputs: { unet_name: unet, weight_dtype: 'default' } },
+        const workflow = {
+          '1': gguf
+            ? { class_type: 'UnetLoaderGGUF', inputs: { unet_name: unet } }
+            : { class_type: 'UNETLoader', inputs: { unet_name: unet, weight_dtype: 'default' } },
           '2': { class_type: 'CLIPLoader', inputs: { clip_name: clip, type: 'qwen_image', device: 'default' } },
           '3': { class_type: 'VAELoader', inputs: { vae_name: vae } },
           '4': { class_type: 'LoadImage', inputs: { image: imageName } },
@@ -3329,8 +3368,9 @@
               negative: ['7', 0],
               latent_image: ['10', 0],
               seed,
-              steps: cfg.qwenSteps,
-              cfg: 4,
+              // Lightning is distilled for guidance-free sampling: cfg 1 also skips the negative pass
+              steps: fastSteps || cfg.qwenSteps,
+              cfg: fastSteps ? 1 : 4,
               sampler_name: 'euler',
               scheduler: 'simple',
               denoise: 1,
@@ -3339,6 +3379,14 @@
           '12': { class_type: 'VAEDecode', inputs: { samples: ['11', 0], vae: ['3', 0] } },
           '13': { class_type: 'PreviewImage', inputs: { images: ['12', 0] } },
         };
+        if (lora) {
+          workflow['14'] = {
+            class_type: 'LoraLoaderModelOnly',
+            inputs: { model: ['1', 0], lora_name: lora, strength_model: 1 },
+          };
+          workflow['8'].inputs.model = ['14', 0];
+        }
+        return workflow;
       }
 
       function fillComfyModal() {
@@ -3403,11 +3451,18 @@
         setComfyStatus('Connecting…');
         try {
           if (comfyEngineSelect.value === 'qwen') {
-            const { unet, clip, vae } = await fetchQwenModels(base);
-            const missing = [!unet && 'edit model (diffusion_models)', !clip && 'Qwen2.5-VL text encoder', !vae && 'Qwen VAE']
+            const { unet, lora, fastSteps, clip, vae } = await fetchQwenModels(base);
+            const missing = [!unet && 'edit model (diffusion_models or GGUF)', !clip && 'Qwen2.5-VL text encoder', !vae && 'Qwen VAE']
               .filter(Boolean);
-            if (missing.length) setComfyStatus(`Connected, but missing: ${missing.join(', ')}. Run tools/cloud/setup-qwen-server.sh.`, 'err');
-            else setComfyStatus(`Connected · Qwen-Image-Edit: ${unet}`, 'ok');
+            if (missing.length) {
+              setComfyStatus(
+                `Connected, but missing: ${missing.join(', ')}. Run the Kaggle notebook (tools/kaggle) or tools/cloud/setup-qwen-server.sh.`,
+                'err'
+              );
+            } else {
+              const speed = fastSteps ? ` · Lightning ${fastSteps} steps` + (lora ? ` (${lora})` : '') : ` · ${comfyConfig.qwenSteps} steps`;
+              setComfyStatus(`Connected · Qwen-Image-Edit: ${unet}${speed}`, 'ok');
+            }
             return;
           }
           const { checkpoints, controlnets } = await fetchComfyModels(base);
@@ -3425,7 +3480,7 @@
           }
         } catch (err) {
           setComfyStatus(
-            `Cannot reach ComfyUI at ${base}. Start it with tools\\start-comfyui.bat (${err.message}).`,
+            `Cannot reach ComfyUI at ${base}. ${comfyStartHint(comfyEngineSelect.value)} (${err.message}).`,
             'err'
           );
         }
@@ -4183,16 +4238,16 @@
           if (comfyConfig.customWorkflowJson) {
             makeWorkflow = (seed) => prepareCustomWorkflow(comfyConfig.customWorkflowJson, imageName, seed);
           } else if (comfyConfig.engine === 'qwen') {
-            const { unet, clip, vae } = await fetchQwenModels(base, signal);
-            if (!unet || !clip || !vae) {
+            const models = await fetchQwenModels(base, signal);
+            if (!models.unet || !models.clip || !models.vae) {
               throw new Error(
-                `Qwen-Image-Edit models not found at ${base}. This engine needs the cloud GPU server ` +
-                '(tools/cloud/README.md) reached through an SSH tunnel; otherwise switch Engine to ' +
+                `Qwen-Image-Edit models not found at ${base}. This engine needs a GPU server: the free Kaggle ` +
+                'notebook (tools/kaggle/README.md) or a rented one (tools/cloud/README.md); otherwise switch Engine to ' +
                 '"Trace & smooth only" or "SD 1.5" in ComfyUI settings.'
               );
             }
             const colorWords = palette && palette.length ? paletteWords(palette) : '';
-            makeWorkflow = (seed) => buildQwenEditWorkflow({ imageName, unet, clip, vae, seed, colorWords, motif });
+            makeWorkflow = (seed) => buildQwenEditWorkflow({ imageName, models, seed, colorWords, motif });
           } else {
             const { checkpoints, controlnets } = await fetchComfyModels(base, signal);
             const ckpt = checkpoints.includes(comfyConfig.checkpoint) ? comfyConfig.checkpoint : checkpoints[0];
@@ -4247,7 +4302,7 @@
           if (err && err.name === 'AbortError') {
             showHint(candidates.length ? `Cancelled — kept ${candidates.length} finished candidate(s)` : 'Reimagine cancelled');
           } else if (err instanceof TypeError) {
-            showHint(`Cannot reach ComfyUI at ${base} — start it with tools\\start-comfyui.bat`, 9000);
+            showHint(`Cannot reach ComfyUI at ${base}. ${comfyStartHint(comfyConfig.engine)}`, 9000);
           } else {
             console.error(err);
             showHint(`Reimagine failed: ${err.message}`, 9000);
