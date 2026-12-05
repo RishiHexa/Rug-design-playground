@@ -1044,6 +1044,10 @@
             <input type="checkbox" id="comfyFaithfulStrokesCheckbox" checked />
             <span>Faithful trace: draw rings &amp; outlines smooth, one even width, and round dots as circles</span>
           </label>
+          <label class="grid-checkbox-group" title="Faithful trace for fine, flat artwork (printed or digital rug designs with thin outlines and vines): the crop is traced at twice its own pixel size (up to 1200 px) instead of being shrunk to 480 px, and specks are cleaned at a finer scale. Use it with many colors (24 - 32) and switch the symmetry option off when the design is only roughly symmetric. Slower: tens of seconds for a large crop.">
+            <input type="checkbox" id="comfyFaithfulFineCheckbox" />
+            <span>Faithful trace: fine detail (flat artwork; 2× resolution, slower)</span>
+          </label>
         </div>
 
         <div class="field">
@@ -1120,7 +1124,7 @@
           </div>
           <div class="field">
             <label for="comfySnapColorsInput" title="Upper limit on distinct shades found in a selection; the Colors count next to the reference image also caps it. Small accent shades are always kept.">Max shades</label>
-            <input type="number" id="comfySnapColorsInput" min="2" max="24" step="1" value="16" />
+            <input type="number" id="comfySnapColorsInput" min="2" max="48" step="1" value="16" />
           </div>
         </div>
 
@@ -1259,6 +1263,7 @@
         geoBands: true, // Geometric trace: redraw thin bands and gaps with one uniform width
         geoSym: true, // Geometric trace: average all repeats and mirror halves before classifying
         faithfulStrokes: true, // Faithful trace: redraw rings and outlines smooth, with one even width, and dots as circles
+        faithfulFine: false, // Faithful trace: fine flat artwork, traced at 2× the crop's pixels with finer cleanup
         qwenPrompt:
           'Redraw this rug design as a clean flat vector illustration. Keep the same motifs, layout, symmetry and proportions. ' +
           'Interpret each blurry shape as the motif it represents (flower, leaf, circular medallion, vine, rosette) and draw it ' +
@@ -1358,6 +1363,7 @@
       const comfyGeoBandsCheckbox = document.getElementById('comfyGeoBandsCheckbox');
       const comfyGeoSymCheckbox = document.getElementById('comfyGeoSymCheckbox');
       const comfyFaithfulStrokesCheckbox = document.getElementById('comfyFaithfulStrokesCheckbox');
+      const comfyFaithfulFineCheckbox = document.getElementById('comfyFaithfulFineCheckbox');
       const comfyQwenPromptInput = document.getElementById('comfyQwenPromptInput');
       const comfyQwenFastCheckbox = document.getElementById('comfyQwenFastCheckbox');
       const comfyQwenMegapixelsInput = document.getElementById('comfyQwenMegapixelsInput');
@@ -2626,6 +2632,9 @@
       for (let k = PALETTE_MIN_COLORS; k <= PALETTE_MAX_COLORS; k++) {
         paletteCountSelect.add(new Option(String(k), String(k)));
       }
+      // Fine artwork (Faithful trace, fine detail) can use many more shades; counts above the base
+      // palette are extracted on demand
+      for (const k of [20, 24, 32, 40, 48]) paletteCountSelect.add(new Option(String(k), String(k)));
       paletteCountSelect.value = String(PALETTE_DEFAULT_COLORS);
 
       // Deterministic PRNG so the same image and count always give the same palette
@@ -4038,6 +4047,7 @@
         comfyGeoBandsCheckbox.checked = comfyConfig.geoBands !== false;
         comfyGeoSymCheckbox.checked = comfyConfig.geoSym !== false;
         comfyFaithfulStrokesCheckbox.checked = comfyConfig.faithfulStrokes !== false;
+        comfyFaithfulFineCheckbox.checked = comfyConfig.faithfulFine === true;
         comfyQwenPromptInput.value = comfyConfig.qwenPrompt;
         comfyQwenFastCheckbox.checked = comfyConfig.qwenFast !== false;
         comfyQwenMegapixelsInput.value = String(comfyConfig.qwenMegapixels);
@@ -4076,6 +4086,7 @@
           geoBands: comfyGeoBandsCheckbox.checked,
           geoSym: comfyGeoSymCheckbox.checked,
           faithfulStrokes: comfyFaithfulStrokesCheckbox.checked,
+          faithfulFine: comfyFaithfulFineCheckbox.checked,
           guideMode: comfyGuideSelect.value === 'off' ? 'off' : 'smooth',
           guideSmooth: Math.round(clampNumber(comfyGuideSmoothInput.value, 1, 15, defaultComfyConfig.guideSmooth)),
           qwenPrompt: comfyQwenPromptInput.value.trim() || defaultComfyConfig.qwenPrompt,
@@ -4083,7 +4094,7 @@
           qwenFast: comfyQwenFastCheckbox.checked,
           qwenMegapixels: clampNumber(comfyQwenMegapixelsInput.value, 0.2, 1.5, defaultComfyConfig.qwenMegapixels),
           configVersion: defaultComfyConfig.configVersion,
-          snapColors: Math.round(clampNumber(comfySnapColorsInput.value, 2, 24, defaultComfyConfig.snapColors)),
+          snapColors: Math.round(clampNumber(comfySnapColorsInput.value, 2, 48, defaultComfyConfig.snapColors)),
           customWorkflowJson: comfyCustomWorkflowInput.value.trim(),
           injectPromptInCustom: injectPromptCheckbox.checked,
         };
@@ -6382,12 +6393,20 @@
 
       // 1 + 2. Denoised RGB, its Lab and the flat-pixel mask at analysis size (cached per image)
       const faithfulPrepCache = new WeakMap();
-      function faithfulPrep(img) {
-        let prep = faithfulPrepCache.get(img);
+      const faithfulFinePrepCache = new WeakMap();
+      // fine: flat artwork with 1 - 2 px outlines, traced at 2× its pixels so those survive the cleanup
+      const FAITHFUL_FINE_SCALE = 2;
+      const FAITHFUL_FINE_LONG_SIDE = 1200;
+      const FAITHFUL_FINE_SMOOTH = 0.4; // cleanup sizes in fine mode: Smoothing 5 acts like 2
+      function faithfulPrep(img, fine = false) {
+        const cache = fine ? faithfulFinePrepCache : faithfulPrepCache;
+        let prep = cache.get(img);
         if (prep) return prep;
         const iw = img.naturalWidth || img.width;
         const ih = img.naturalHeight || img.height;
-        const s = Math.min(1, FAITHFUL_LONG_SIDE / Math.max(iw, ih));
+        const s = fine
+          ? Math.min(FAITHFUL_FINE_SCALE, FAITHFUL_FINE_LONG_SIDE / Math.max(iw, ih))
+          : Math.min(1, FAITHFUL_LONG_SIDE / Math.max(iw, ih));
         const w = Math.max(8, Math.round(iw * s));
         const h = Math.max(8, Math.round(ih * s));
         const c = document.createElement('canvas');
@@ -6397,7 +6416,7 @@
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, 0, 0, w, h);
         prep = faithfulPrepPixels(ctx.getImageData(0, 0, w, h).data, w, h);
-        faithfulPrepCache.set(img, prep);
+        cache.set(img, prep);
         return prep;
       }
 
@@ -6467,8 +6486,8 @@
       }
 
       // 3. The crop's shades, as the shade bar shows them: [{ hex, share, accent }], biggest first
-      function extractFaithfulPalette(img, maxColors) {
-        return faithfulPaletteFromPrep(faithfulPrep(img), maxColors);
+      function extractFaithfulPalette(img, maxColors, fine = false) {
+        return faithfulPaletteFromPrep(faithfulPrep(img, fine), maxColors);
       }
 
       function faithfulPaletteFromPrep(prep, maxColors) {
@@ -6496,8 +6515,9 @@
           return a * a + b * b + e * e;
         };
 
-        // k-means++ seeds, then Lloyd iterations
-        const K0 = Math.min(FAITHFUL_CLUSTERS, m);
+        // k-means++ seeds, then Lloyd iterations; at least two clusters per wanted shade, so a rare but
+        // distinct colour (a light-blue petal) gets a cluster of its own before the merging
+        const K0 = Math.min(Math.max(FAITHFUL_CLUSTERS, 2 * maxColors), m);
         const first = Math.floor(rand() * m);
         const C = [[P[first * 3], P[first * 3 + 1], P[first * 3 + 2]]];
         const dMin = new Float64Array(m).fill(Infinity);
@@ -7067,6 +7087,86 @@
         return bands;
       }
 
+      // A repeat or mirror is only used when the crop really has it: a woven border repeats knot for knot,
+      // while digital artwork is often only roughly symmetric (a light-blue flower mirrored by a gold one),
+      // and pooling such copies would blend different motifs into new ones. Measured on detail pixels
+      // (flat background matches anything): the share whose twin is within FAITHFUL_SYM_DE.
+      const FAITHFUL_SYM_DE = 12;
+      const FAITHFUL_SYM_AGREE = 0.85; // a woven border scores 0.92 - 0.96, roughly symmetric artwork 0.35 - 0.76
+      function faithfulTwinAgreement(lab, flat, w, h, twin) {
+        let n = 0;
+        let ok = 0;
+        for (let y = 0; y < h; y += 2) {
+          for (let x = 0; x < w; x++) {
+            const xr = twin(x);
+            if (xr < 0 || xr >= w || xr === x) continue;
+            const p = y * w + x;
+            const q = y * w + xr;
+            if (flat[p] && flat[q]) continue;
+            n++;
+            const d2 = (lab[p * 3] - lab[q * 3]) ** 2 + (lab[p * 3 + 1] - lab[q * 3 + 1]) ** 2 + (lab[p * 3 + 2] - lab[q * 3 + 2]) ** 2;
+            if (d2 < FAITHFUL_SYM_DE * FAITHFUL_SYM_DE) ok++;
+          }
+        }
+        return n ? ok / n : 0;
+      }
+      // detectSymmetry on a large (fine detail) crop is slow: it is run on a reduced copy (k × k pixel
+      // blocks averaged) and the repeat and mirror axis found there are refined at full size
+      function faithfulFindSymmetry(lab, flat, w, h) {
+        const k = Math.ceil(Math.max(w, h) / FAITHFUL_LONG_SIDE);
+        if (k <= 1) return faithfulCheckSymmetry(lab, flat, w, h, detectSymmetry(lab, w, h));
+        const ws = Math.floor(w / k);
+        const hs = Math.floor(h / k);
+        const small = new Float32Array(ws * hs * 3);
+        for (let y = 0; y < hs * k; y++) {
+          for (let x = 0; x < ws * k; x++) {
+            const q = ((y / k) | 0) * ws + ((x / k) | 0);
+            for (let t = 0; t < 3; t++) small[q * 3 + t] += lab[(y * w + x) * 3 + t] / (k * k);
+          }
+        }
+        const found = detectSymmetry(small, ws, hs);
+        const sym = { period: null, mirror2: null };
+        const refine = (centre, twinOf) => {
+          let best = null;
+          let bestA = -1;
+          for (let v = centre - k; v <= centre + k; v++) {
+            const a = faithfulTwinAgreement(lab, flat, w, h, twinOf(v));
+            if (a > bestA) { bestA = a; best = v; }
+          }
+          return best;
+        };
+        if (found.period) sym.period = refine(found.period * k, (P) => (x) => x + P);
+        if (found.mirror2 != null) {
+          const P = sym.period;
+          sym.mirror2 = refine(found.mirror2 * k + k - 1, (m2) => (x) => {
+            let xr = m2 - x;
+            if (P) {
+              while (xr >= w) xr -= P;
+              while (xr < 0) xr += P;
+            }
+            return xr;
+          });
+        }
+        return faithfulCheckSymmetry(lab, flat, w, h, sym);
+      }
+      function faithfulCheckSymmetry(lab, flat, w, h, sym) {
+        const out = { ...sym };
+        if (out.period && faithfulTwinAgreement(lab, flat, w, h, (x) => x + out.period) < FAITHFUL_SYM_AGREE) out.period = null;
+        if (out.mirror2 != null) {
+          const P = out.period;
+          const twin = (x) => {
+            let xr = out.mirror2 - x;
+            if (P) {
+              while (xr >= w) xr -= P;
+              while (xr < 0) xr += P;
+            }
+            return xr;
+          };
+          if (faithfulTwinAgreement(lab, flat, w, h, twin) < FAITHFUL_SYM_AGREE) out.mirror2 = null;
+        }
+        return out;
+      }
+
       // Removes one-pixel jaggies: a pixel joins a colour that holds at least 6 of its 8 neighbours.
       // A one-pixel line keeps its 2 neighbours along the line, so lines survive.
       function faithfulMajority(labels, w, h, K) {
@@ -7138,7 +7238,7 @@
         if (o.debug) o.debug('1-unmixed', lab1, w, h);
 
         // Pool every colour over the repeats and mirror twin, strongest colour wins (still analysis size)
-        const sym = o.sym ? detectSymmetry(lab, w, h) : { period: null, mirror2: null };
+        const sym = o.sym ? faithfulFindSymmetry(lab, flat, w, h) : { period: null, mirror2: null };
         const hasSym = Boolean(sym.period || sym.mirror2 != null);
         let lab2 = lab1;
         if (hasSym) {
@@ -7155,7 +7255,7 @@
         await faithfulTick();
 
         // Cleanup at analysis size; sizes follow the Smoothing setting (5 = the tuned default)
-        const f = Math.max(0.2, (o.smooth || 5) / 5);
+        const f = Math.max(0.2, (o.smooth || 5) / 5) * (o.fine ? FAITHFUL_FINE_SMOOTH : 1);
         let lab3 = lab2;
         for (let pass = 0; pass < 2; pass++) lab3 = faithfulDropSpecks(lab3, w, h, Math.max(2, Math.round((4.5 * f) ** 2)));
         lab3 = faithfulMajority(lab3, w, h, K);
@@ -7246,7 +7346,7 @@
       }
 
       async function buildFaithfulTrace(img, palette, o = {}) {
-        const prep = faithfulPrep(img);
+        const prep = faithfulPrep(img, o.fine === true);
         await faithfulTick();
         const palRgb = palette.map(({ hex }) => hexToRgb(hex));
         const res = await faithfulTracePixels(prep, palRgb, o);
@@ -7581,14 +7681,16 @@
       function shadeKeyFor(box) {
         if (!box) return '';
         const picked = customPalette ? 'picked:' + customPalette.map((c) => c.hex).join(',') : 'auto';
-        const finder = comfyConfig.engine === 'faithful' ? 'yarn' : 'motif';
+        const finder = comfyConfig.engine !== 'faithful' ? 'motif' : comfyConfig.faithfulFine === true ? 'yarn-fine' : 'yarn';
         return `${activeImageSource}:${box.x},${box.y},${box.w},${box.h}:${maxSelectionShades()}:${picked}:${finder}`;
       }
 
       // Faithful trace finds its shades among the calm (non-edge) pixels so weave blends never become
       // a shade; the other engines use the motif palette
       function extractCropShades(img, maxColors) {
-        return comfyConfig.engine === 'faithful' ? extractFaithfulPalette(img, maxColors) : extractMotifPalette(img, maxColors);
+        return comfyConfig.engine === 'faithful'
+          ? extractFaithfulPalette(img, maxColors, comfyConfig.faithfulFine === true)
+          : extractMotifPalette(img, maxColors);
       }
 
       // Capped by the Colors count next to the image (the knot-map palette): with every wool tone kept,
@@ -7707,6 +7809,7 @@
               smooth: comfyConfig.guideSmooth,
               sym: comfyConfig.geoSym !== false,
               smoothBands: comfyConfig.faithfulStrokes !== false,
+              fine: comfyConfig.faithfulFine === true,
             });
             candidates = [traced];
             reimaginedImage = traced;

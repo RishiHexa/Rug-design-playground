@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__claude-in-chrome__tabs_context_mcp",
+      "ClaudeInChromeDomain(www.kaggle.com)",
+      "mcp__claude-in-chrome__tabs_create_mcp",
+      "ClaudeInChromeDomain(127.0.0.1:8765)",
+      "ClaudeInChromeDomain(newest-coat-subscriptions-before.trycloudflare.com)",
+      "PowerShell(Get-Command python, py -ErrorAction SilentlyContinue)",
+      "PowerShell(python -m http.server 8000 --bind 127.0.0.1)",
+      "PowerShell($s = \"$env:TEMP\\\\claude\\\\s\\\\484983707237\\\\scratchpad\"; node \"$s\\\\test-history.mjs\" $s)",
+      "PowerShell(try { \\(Invoke-WebRequest http://127.0.0.1:8000/index.html -UseBasicParsing -TimeoutSec 5\\).StatusCode } catch { 'down' })",
+      "mcp__claude-in-chrome__browser_batch",
+      "ClaudeInChromeDomain(127.0.0.1:8000)",
+      "PowerShell($s = \"$env:TEMP\\\\claude\\\\s\\\\484983707237\\\\scratchpad\"; New-Item -ItemType Directory -Force \"$s\\\\out\" | Out-Null; node \"$s\\\\tune.mjs\" \"$s\\\\out\" \"$s\\\\sweep1.json\")",
+      "PowerShell(python -c \"import numpy, PIL, scipy; print\\(numpy.__version__, PIL.__version__, scipy.__version__\\)\")",
+      "PowerShell(python -c \"import sklearn; print\\(sklearn.__version__\\)\")",
+      "PowerShell($s = \"$env:TEMP\\\\claude\\\\s\\\\484983707237\\\\scratchpad\"; python -I \"$s\\\\analyse.py\" \"C:/Users/VICTUS/Desktop/Projects/Rug-AI\" $s)",
+      "PowerShell($s = \"$env:TEMP\\\\claude\\\\s\\\\484983707237\\\\scratchpad\"; python -I \"$s\\\\score.py\" \"C:/Users/VICTUS/Desktop/Projects/Rug-AI\" $s; python -I \"$s\\\\score.py\" \"C:/Users/VICTUS/Desktop/Projects/Rug-AI\" $s \"C:/Users/VICTUS/Desktop/Projects/Rug-AI/samples/border-input.png\" \"C:/Users/VICTUS/Desktop/Projects/Rug-AI/samples/border-geo-your-5-colours.png\" \"C:/Users/VICTUS/Desktop/Projects/Rug-AI/samples/border-geo-6-colours.png\")",
+      "PowerShell($s = \"$env:TEMP\\\\claude\\\\s\\\\484983707237\\\\scratchpad\"; python -I \"$s\\\\proto.py\" \"C:/Users/VICTUS/Desktop/Projects/Rug-AI\" $s)",
+      "PowerShell($s = \"$env:TEMP\\\\claude\\\\s\\\\484983707237\\\\scratchpad\"; python -I \"$s\\\\proto_render.py\" \"C:/Users/VICTUS/Desktop/Projects/Rug-AI\" $s)",
+      "PowerShell($s = \"$env:TEMP\\\\claude\\\\s\\\\484983707237\\\\scratchpad\"; python -I \"$s\\\\compare.py\" \"C:/Users/VICTUS/Desktop/Projects/Rug-AI\" \"$s\\\\compare1.png\" \"$s\\\\out\\\\final-default.png\" \"$s\\\\out\\\\s2-geo-6col.png\" \"C:/Users/VICTUS/Desktop/Projects/Rug-AI/samples/border-input.png\")",
+      "PowerShell($s = \"$env:TEMP\\\\claude\\\\s\\\\484983707237\\\\scratchpad\"; python -I \"$s\\\\proto2.py\" \"C:/Users/VICTUS/Desktop/Projects/Rug-AI\" $s)"
+    ]
+  }
+}
