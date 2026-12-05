@@ -3425,10 +3425,22 @@
           }
         } catch (err) {
           setComfyStatus(
-            `Cannot reach ComfyUI at ${base}. Start it with tools\\start-comfyui.bat (${err.message}).`,
+            `Cannot reach ComfyUI at ${base}. ${comfyStartAdvice(base)} (${err.message}).`,
             'err'
           );
         }
+      }
+
+      // A local server is started with the .bat; a remote (e.g. Kaggle trycloudflare) tunnel
+      // gets a new address every session, so a dead one means re-running the notebook.
+      function comfyStartAdvice(base, lower) {
+        let host = '';
+        try { host = new URL(base).hostname; } catch (_) {}
+        const local = host === '127.0.0.1' || host === 'localhost' || host === '[::1]';
+        const msg = local
+          ? 'Start it with tools\\start-comfyui.bat'
+          : 'The cloud session has probably ended (tunnel URLs change every run). Re-run the Kaggle notebook and paste its new URL in ComfyUI settings, or switch back to http://127.0.0.1:8188';
+        return lower ? msg.charAt(0).toLowerCase() + msg.slice(1) : msg;
       }
 
       function openComfyModal() {
@@ -4247,7 +4259,7 @@
           if (err && err.name === 'AbortError') {
             showHint(candidates.length ? `Cancelled — kept ${candidates.length} finished candidate(s)` : 'Reimagine cancelled');
           } else if (err instanceof TypeError) {
-            showHint(`Cannot reach ComfyUI at ${base} — start it with tools\\start-comfyui.bat`, 9000);
+            showHint(`Cannot reach ComfyUI at ${base} — ${comfyStartAdvice(base, true)}`, 12000);
           } else {
             console.error(err);
             showHint(`Reimagine failed: ${err.message}`, 9000);
